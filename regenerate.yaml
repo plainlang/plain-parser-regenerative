@@ -1,3 +1,4 @@
 spec: plain/hello_world_python.plain
 template: plain/template
 toolchain: python-3.11
+output: regenerated
