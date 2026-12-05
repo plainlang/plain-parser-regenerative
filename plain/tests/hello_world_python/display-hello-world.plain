@@ -6,7 +6,7 @@ func_id: display-hello-world
 ***conformance tests***
 
 # prints-hello-world
-Running :App: prints "hello, world".
+Running :App: prints "Hello, Saturn".
   - :App: exits with status code 0.
   - :App: completes in under 1 second.
 
