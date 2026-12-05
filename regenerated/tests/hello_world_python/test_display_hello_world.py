@@ -20,8 +20,8 @@ class DisplayHelloWorldTests(unittest.TestCase):
         elapsed = time.monotonic() - start
         self.assertEqual(
             result.stdout.strip(),
-            "hello, world",
-            f"expected stdout 'hello, world', got {result.stdout!r}; stderr={result.stderr!r}",
+            "Hello, Mars",
+            f"expected stdout 'Hello, Mars', got {result.stdout!r}; stderr={result.stderr!r}",
         )
         self.assertEqual(
             result.returncode,

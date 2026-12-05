@@ -1,6 +1,6 @@
-"""Console app that displays "hello, world"."""
+"""Console app that displays "Hello, Mars"."""
 
-MESSAGE = "hello, world"
+MESSAGE = "Hello, Mars"
 
 
 def main():
