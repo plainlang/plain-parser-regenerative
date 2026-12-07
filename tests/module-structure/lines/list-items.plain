@@ -1,0 +1,142 @@
+---
+module: module-structure
+func_id: list-items
+---
+
+***conformance tests***
+
+# line-of-include-in-for
+{% raw %}
+A paragraph that an `include` inside a `for` brings in twice has the tag's line, 5, each time.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+{% for n in (1..2) %}
+{% include "note.plain" %}
+{% endfor %}
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`note.plain`:
+
+```plain
+
+Stray text.
+```
+
+findings:
+
+```yaml
+- name: text-outside-functional-specs
+  fields:
+    raw: Stray text.
+  about:
+    file: main.plain
+    section: implementation reqs
+  line: 5
+- name: text-outside-functional-specs
+  fields:
+    raw: Stray text.
+  about:
+    file: main.plain
+    section: implementation reqs
+  line: 5
+```
+{% endraw %}
+
+# line-after-comment
+{% raw %}
+An output on the line that ends a `comment` block holding the same text as a later paragraph has that line, 7, the paragraph after it has its own line, 9, and so has a paragraph after a `capture` over two lines, 13.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+{% assign word = "Stray output." %}
+{% comment %}
+Stray text.
+{% endcomment %}{{ word }}
+
+Stray text.
+{% capture note %}A note.
+More.{% endcapture %}
+
+Late text.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: text-outside-functional-specs
+  fields:
+    raw: Stray output.
+  about:
+    file: main.plain
+    section: implementation reqs
+  line: 7
+- name: text-outside-functional-specs
+  fields:
+    raw: Stray text.
+  about:
+    file: main.plain
+    section: implementation reqs
+  line: 9
+- name: text-outside-functional-specs
+  fields:
+    raw: Late text.
+  about:
+    file: main.plain
+    section: implementation reqs
+  line: 13
+```
+{% endraw %}
+
+# line-inside-raw
+{% raw %}
+A paragraph on the second line inside `raw` has its own line of the file, 6.
+- `main.plain` is the file below with a line holding only the Liquid tag named raw added after line 4, and a line holding only the tag named endraw added after the `Stray` line, so the `Stray` line is line 6.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+Stray {{ text }}.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: text-outside-functional-specs
+  fields:
+    raw: "Stray {{ text }}."
+  about:
+    file: main.plain
+    section: implementation reqs
+  line: 6
+```
+{% endraw %}
+
+***acceptance tests***

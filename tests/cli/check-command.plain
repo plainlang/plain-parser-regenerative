@@ -1,0 +1,44 @@
+---
+module: cli
+func_id: check-command
+---
+
+***conformance tests***
+
+# every-finding-printed
+`plain-parser check proj/main.plain --template-dir tpl`, run in the directory holding `proj` and `tpl`, prints two findings on standard error, in this order, exits with 1 and prints nothing on standard output.
+- `tpl/logo.dat` holds the bytes `89 50 4E 47 FF FE 00 01`, which are not UTF-8.
+- The first is `tpl/base.plain: ` followed by the message of `link-target-not-found`, its `target` being `gone.md` and its `directories` being `proj` and `tpl`, each joined to the working directory, each line of the message after its first indented by two spaces.
+- The second is `tpl/logo.dat: ` followed by the message of `linked-file-not-text`, its `target` being `logo.dat`.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`tpl/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: shows [the logo](logo.dat) and follows [the notes](gone.md).
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+***acceptance tests***

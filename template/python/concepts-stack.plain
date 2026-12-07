@@ -1,0 +1,19 @@
+---
+description: Python stack lines for the concepts core module.
+import:
+  - stack-common
+---
+
+***implementation reqs***
+
+- The cycle search is Johnson's algorithm.
+  - Tarjan's algorithm first splits the whole graph into strongly connected components.
+  - A component of a single node holds no cycle and is skipped.
+  - Of the components left, the search takes next the one holding the earliest-defined node.
+  - It finds every cycle through that earliest-defined node, then removes the node from its component.
+  - Tarjan's algorithm splits only what is left of that component again.
+  - From each node, the search follows its edges in the definition order of the concepts they reach.
+  - The search stops at the eleventh cycle.
+  - Tarjan's algorithm and each cycle search keep their own stack instead of recursing.
+
+- :UnitTests: of the concept checks run under two `PYTHONHASHSEED` values when they assert an order.

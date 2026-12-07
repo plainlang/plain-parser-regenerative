@@ -1,0 +1,250 @@
+---
+module: concepts
+func_id: required-concepts
+---
+
+***conformance tests***
+
+# required-concept-defined-by-import
+:ReadProject: given `main.plain`, whose import `shared` requires `<Task>` and whose import `glossary` defines it, has `main` with the definition of `glossary` as its one definition.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - shared
+  - glossary
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`shared.plain`:
+
+```plain
+---
+required_concepts:
+  - <Task>
+---
+***implementation reqs***
+
+- :Implementation: handles each <Task>.
+```
+
+`glossary.plain`:
+
+```plain
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: follows the glossary rule.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Task> is a unit of work."
+findings: []
+```
+
+# own-required-concepts-not-checked
+:ReadProject: given `main.plain` has `modules` holding `main` and no finding, although nothing defines `<Board>`, which it lists in its own `required_concepts`.
+
+`main.plain`:
+
+```plain
+---
+required_concepts:
+  - "<Board>"
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+findings: []
+```
+
+# missing-required-concepts
+:ReadProject: given `main.plain`, whose import `shared` requires `<Task>` and `<Board>`, fails with `required-concept-not-defined` in `main.plain`, its `concepts` being `<Task>` and then `<Board>`.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - shared
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`shared.plain`:
+
+```plain
+---
+required_concepts:
+  - "<Task>"
+  - "<Board>"
+---
+***implementation reqs***
+
+- :Implementation: handles each <Task> on a <Board>.
+```
+
+findings:
+
+```yaml
+- name: required-concept-not-defined
+  fields:
+    concepts:
+    - "<Task>"
+    - "<Board>"
+  about:
+    file: main.plain
+```
+
+# one-definition-two-requirements
+:ReadProject: given `main.plain`, whose imports `first` and `second` both require `<Task>`, which it defines once, has `modules` holding `main` and no finding.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - first
+  - second
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`first.plain`:
+
+```plain
+---
+required_concepts:
+  - "<Task>"
+---
+***implementation reqs***
+
+- :Implementation: handles each <Task>.
+```
+
+`second.plain`:
+
+```plain
+---
+required_concepts:
+  - "<Task>"
+---
+***implementation reqs***
+
+- :Implementation: stores each <Task>.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+findings: []
+```
+
+# required-by-two-imports-listed-once
+:ReadProject: given `main.plain`, whose imports `first` and `second` both require `<Task>`, fails with `required-concept-not-defined`, its `concepts` being `<Task>` once.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - first
+  - second
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`first.plain`:
+
+```plain
+---
+required_concepts:
+  - "<Task>"
+---
+***implementation reqs***
+
+- :Implementation: handles each <Task>.
+```
+
+`second.plain`:
+
+```plain
+---
+required_concepts:
+  - "<Task>"
+---
+***implementation reqs***
+
+- :Implementation: stores each <Task>.
+```
+
+findings:
+
+```yaml
+- name: required-concept-not-defined
+  fields:
+    concepts:
+    - "<Task>"
+  about:
+    file: main.plain
+```
+
+***acceptance tests***

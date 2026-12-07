@@ -1,0 +1,129 @@
+---
+module: chain
+func_id: requires-cycle
+---
+
+***conformance tests***
+
+# circular-requires
+:ReadProject: given `main.plain` fails with `circular-requires` for each of the two `requires` entries on the cycle of `first` and `second`, each in the file holding the entry.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - first
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`first.plain`:
+
+```plain
+---
+requires:
+  - second
+---
+***implementation reqs***
+
+- :Implementation: follows the first rule.
+
+***functional specs***
+
+# first-step
+:Implementation: does the first step.
+```
+
+`second.plain`:
+
+```plain
+---
+requires:
+  - first
+---
+***implementation reqs***
+
+- :Implementation: follows the second rule.
+
+***functional specs***
+
+# second-step
+:Implementation: does the second step.
+```
+
+findings:
+
+```yaml
+- name: circular-requires
+  fields:
+    module: second
+  about:
+    file: first.plain
+- name: circular-requires
+  fields:
+    module: first
+  about:
+    file: second.plain
+```
+
+# cycle-through-entry
+:ReadProject: given `main.plain`, which requires `mid` while `mid` requires `main`, fails with `circular-requires` for both entries.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - mid
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`mid.plain`:
+
+```plain
+---
+requires:
+  - main
+---
+***implementation reqs***
+
+- :Implementation: follows the middle rule.
+
+***functional specs***
+
+# middle-step
+:Implementation: does the middle step.
+```
+
+findings:
+
+```yaml
+- name: circular-requires
+  fields:
+    module: mid
+  about:
+    file: main.plain
+- name: circular-requires
+  fields:
+    module: main
+  about:
+    file: mid.plain
+```
+
+***acceptance tests***

@@ -1,0 +1,178 @@
+---
+module: test-file
+func_id: test-file-sections
+---
+
+***conformance tests***
+
+# empty-sections
+Both sections may be empty, and spaces and tabs after a section line are no fault.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then an empty line, the line `***conformance tests***` followed by three spaces and a tab, an empty line, and the line `***acceptance tests***`.
+
+result:
+
+```yaml
+conformance tests: []
+acceptance tests: []
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# invalid-section
+A misspelled section line fails, no section is then missing, and the file has no scenarios.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptence tests***
+```
+
+findings:
+
+```yaml
+- name: unknown-test-file-section
+  fields:
+    raw: "***acceptence tests***"
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+```
+
+conformance tests:
+
+```yaml
+null
+```
+
+acceptance tests:
+
+```yaml
+null
+```
+
+# duplicate-section
+A section met a second time fails, placed in the section open before it.
+
+`tests/main/entry-point.plain`: the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+```
+
+findings:
+
+```yaml
+- name: duplicate-test-file-section
+  fields:
+    heading: conformance tests
+  about:
+    file: tests/main/entry-point.plain
+    section: acceptance tests
+```
+
+# acceptance-before-conformance
+An acceptance section ahead of the conformance section fails as out of order.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***acceptance tests***
+
+***conformance tests***
+```
+
+findings:
+
+```yaml
+- name: test-file-sections-out-of-order
+  fields: {}
+  about:
+    file: tests/main/entry-point.plain
+```
+
+# missing-acceptance-section
+A body without an acceptance section fails.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# runs
+It runs.
+```
+
+findings:
+
+```yaml
+- name: missing-test-file-section
+  fields:
+    heading: acceptance tests
+  about:
+    file: tests/main/entry-point.plain
+```
+
+# frontmatter-only
+A file of its frontmatter alone lacks both sections, and each fails.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+```
+
+findings:
+
+```yaml
+- name: missing-test-file-section
+  fields:
+    heading: conformance tests
+  about:
+    file: tests/main/entry-point.plain
+- name: missing-test-file-section
+  fields:
+    heading: acceptance tests
+  about:
+    file: tests/main/entry-point.plain
+```
+
+***acceptance tests***
+
+# acceptance-section-only
+A body holding only an acceptance section fails as out of order, and no section is missing.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***acceptance tests***
+
+# runs
+It runs.
+```
+
+findings:
+
+```yaml
+- name: test-file-sections-out-of-order
+  fields: {}
+  about:
+    file: tests/main/entry-point.plain
+```

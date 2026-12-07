@@ -1,0 +1,291 @@
+---
+module: tree-questions
+func_id: resource-collection
+---
+
+***conformance tests***
+
+# one-entry-per-file
+With scenarios asked and no func-id, each linked file comes once, with a section name for each place it appears, in section order.
+
+tree in:
+
+```yaml
+definitions:
+  - markdown: "- \x3ATask\x3A is a unit, see `[resource]the notes`."
+    linked_resources: [{text: the notes, target: notes.md}]
+implementation reqs:
+  - markdown: "- Read `[resource]the zeta`."
+    linked_resources: [{text: the zeta, target: zeta.md}]
+functional specs:
+  - id: alpha
+    markdown: ":Implementation: does alpha with `[resource]the notes`."
+    linked_resources: [{text: the notes, target: notes.md}]
+    conformance_tests:
+      - {id: alpha-runs, text: "See `[resource]an aside`.", linked_resources: [{text: an aside, target: aside.md}]}
+      - {id: alpha-notes, text: "See `[resource]the notes`.", linked_resources: [{text: the notes, target: notes.md}]}
+  - id: beta
+    markdown: ":Implementation: does beta with `[resource]the beta notes`."
+    linked_resources: [{text: the beta notes, target: beta.md}]
+    conformance_tests:
+      - {id: beta-runs, text: "See `[resource]the gamma`.", linked_resources: [{text: the gamma, target: gamma.md}]}
+  - {id: gamma, markdown: ":Implementation: does gamma."}
+```
+
+asked:
+
+```yaml
+- {question: links, scenarios: true}
+```
+
+answer:
+
+```yaml
+- - {text: an aside, target: aside.md, sections: [functional specs]}
+  - {text: the beta notes, target: beta.md, sections: [functional specs]}
+  - {text: the gamma, target: gamma.md, sections: [functional specs]}
+  - {text: the notes, target: notes.md, sections: [definitions, functional specs, functional specs]}
+  - {text: the zeta, target: zeta.md, sections: [implementation reqs]}
+```
+
+# stops-at-func-id
+With scenarios asked and the func-id `alpha`, only the links up to and including `alpha` and its scenarios come.
+
+tree in:
+
+```yaml
+definitions:
+  - markdown: "- \x3ATask\x3A is a unit, see `[resource]the notes`."
+    linked_resources: [{text: the notes, target: notes.md}]
+implementation reqs:
+  - markdown: "- Read `[resource]the zeta`."
+    linked_resources: [{text: the zeta, target: zeta.md}]
+functional specs:
+  - id: alpha
+    markdown: ":Implementation: does alpha with `[resource]the notes`."
+    linked_resources: [{text: the notes, target: notes.md}]
+    conformance_tests:
+      - {id: alpha-runs, text: "See `[resource]an aside`.", linked_resources: [{text: an aside, target: aside.md}]}
+      - {id: alpha-notes, text: "See `[resource]the notes`.", linked_resources: [{text: the notes, target: notes.md}]}
+  - id: beta
+    markdown: ":Implementation: does beta with `[resource]the beta notes`."
+    linked_resources: [{text: the beta notes, target: beta.md}]
+    conformance_tests:
+      - {id: beta-runs, text: "See `[resource]the gamma`.", linked_resources: [{text: the gamma, target: gamma.md}]}
+  - {id: gamma, markdown: ":Implementation: does gamma."}
+```
+
+asked:
+
+```yaml
+- {question: links, scenarios: true, func_id: alpha}
+```
+
+answer:
+
+```yaml
+- - {text: an aside, target: aside.md, sections: [functional specs]}
+  - {text: the notes, target: notes.md, sections: [definitions, functional specs, functional specs]}
+  - {text: the zeta, target: zeta.md, sections: [implementation reqs]}
+```
+
+# scenarios-only-when-asked
+Without scenarios asked, no link of a scenario comes, and with only `implementation reqs` named, only the link of that section comes.
+
+tree in:
+
+```yaml
+definitions:
+  - markdown: "- \x3ATask\x3A is a unit, see `[resource]the notes`."
+    linked_resources: [{text: the notes, target: notes.md}]
+implementation reqs:
+  - markdown: "- Read `[resource]the zeta`."
+    linked_resources: [{text: the zeta, target: zeta.md}]
+functional specs:
+  - id: alpha
+    markdown: ":Implementation: does alpha with `[resource]the notes`."
+    linked_resources: [{text: the notes, target: notes.md}]
+    conformance_tests:
+      - {id: alpha-runs, text: "See `[resource]an aside`.", linked_resources: [{text: an aside, target: aside.md}]}
+      - {id: alpha-notes, text: "See `[resource]the notes`.", linked_resources: [{text: the notes, target: notes.md}]}
+  - id: beta
+    markdown: ":Implementation: does beta with `[resource]the beta notes`."
+    linked_resources: [{text: the beta notes, target: beta.md}]
+    conformance_tests:
+      - {id: beta-runs, text: "See `[resource]the gamma`.", linked_resources: [{text: the gamma, target: gamma.md}]}
+  - {id: gamma, markdown: ":Implementation: does gamma."}
+```
+
+asked:
+
+```yaml
+- {question: links}
+- {question: links, sections: [implementation reqs]}
+```
+
+answer:
+
+```yaml
+- - {text: the beta notes, target: beta.md, sections: [functional specs]}
+  - {text: the notes, target: notes.md, sections: [definitions, functional specs]}
+  - {text: the zeta, target: zeta.md, sections: [implementation reqs]}
+- - {text: the zeta, target: zeta.md, sections: [implementation reqs]}
+```
+
+# scenarios-of-the-func-id-alone
+With scenarios asked and the func-id `beta`, the links of the scenarios of `beta` come and those of the scenarios of `alpha` do not.
+
+tree in:
+
+```yaml
+definitions:
+  - markdown: "- \x3ATask\x3A is a unit, see `[resource]the notes`."
+    linked_resources: [{text: the notes, target: notes.md}]
+implementation reqs:
+  - markdown: "- Read `[resource]the zeta`."
+    linked_resources: [{text: the zeta, target: zeta.md}]
+functional specs:
+  - id: alpha
+    markdown: ":Implementation: does alpha with `[resource]the notes`."
+    linked_resources: [{text: the notes, target: notes.md}]
+    conformance_tests:
+      - {id: alpha-runs, text: "See `[resource]an aside`.", linked_resources: [{text: an aside, target: aside.md}]}
+      - {id: alpha-notes, text: "See `[resource]the notes`.", linked_resources: [{text: the notes, target: notes.md}]}
+  - id: beta
+    markdown: ":Implementation: does beta with `[resource]the beta notes`."
+    linked_resources: [{text: the beta notes, target: beta.md}]
+    conformance_tests:
+      - {id: beta-runs, text: "See `[resource]the gamma`.", linked_resources: [{text: the gamma, target: gamma.md}]}
+  - {id: gamma, markdown: ":Implementation: does gamma."}
+```
+
+asked:
+
+```yaml
+- {question: links, scenarios: true, func_id: beta}
+```
+
+answer:
+
+```yaml
+- - {text: the beta notes, target: beta.md, sections: [functional specs]}
+  - {text: the gamma, target: gamma.md, sections: [functional specs]}
+  - {text: the notes, target: notes.md, sections: [definitions, functional specs]}
+  - {text: the zeta, target: zeta.md, sections: [implementation reqs]}
+```
+
+# texts-in-code-point-order
+Links with the texts `b`, `é`, `B`, `😀`, `a` and `Ａ` come sorted by code point as `B`, `a`, `b`, `é`, `Ａ`, `😀`.
+
+tree in:
+
+```yaml
+implementation reqs:
+  - {markdown: "- See `[resource]b`.", linked_resources: [{text: "b", target: 0.md}]}
+  - {markdown: "- See `[resource]é`.", linked_resources: [{text: "é", target: 1.md}]}
+  - {markdown: "- See `[resource]B`.", linked_resources: [{text: "B", target: 2.md}]}
+  - {markdown: "- See `[resource]😀`.", linked_resources: [{text: "😀", target: 3.md}]}
+  - {markdown: "- See `[resource]a`.", linked_resources: [{text: "a", target: 4.md}]}
+  - {markdown: "- See `[resource]Ａ`.", linked_resources: [{text: "Ａ", target: 5.md}]}
+```
+
+asked:
+
+```yaml
+- {question: links}
+```
+
+answer:
+
+```yaml
+- - {text: "B", target: 2.md, sections: [implementation reqs]}
+  - {text: "a", target: 4.md, sections: [implementation reqs]}
+  - {text: "b", target: 0.md, sections: [implementation reqs]}
+  - {text: "é", target: 1.md, sections: [implementation reqs]}
+  - {text: "Ａ", target: 5.md, sections: [implementation reqs]}
+  - {text: "😀", target: 3.md, sections: [implementation reqs]}
+```
+
+# target-under-second-text
+`notes.md` linked as `the notes` and then as `other notes` fails with `same-file-under-two-link-texts`.
+
+tree in:
+
+```yaml
+definitions:
+  - markdown: "- \x3ATask\x3A is a unit, see `[resource]the notes`."
+    linked_resources: [{text: the notes, target: notes.md}]
+functional specs:
+  - id: alpha
+    markdown: ":Implementation: does alpha with `[resource]other notes`."
+    linked_resources: [{text: other notes, target: notes.md}]
+```
+
+asked:
+
+```yaml
+- {question: links}
+```
+
+answer:
+
+```yaml
+- error:
+    name: same-file-under-two-link-texts
+    fields: {text: other notes, target: notes.md}
+```
+
+# text-for-second-target
+`the notes` linking `notes.md` and then `alpha.md` fails with `same-link-text-for-two-files`.
+
+tree in:
+
+```yaml
+definitions:
+  - markdown: "- \x3ATask\x3A is a unit, see `[resource]the notes`."
+    linked_resources: [{text: the notes, target: notes.md}]
+functional specs:
+  - id: alpha
+    markdown: ":Implementation: does alpha with `[resource]the notes`."
+    linked_resources: [{text: the notes, target: alpha.md}]
+```
+
+asked:
+
+```yaml
+- {question: links}
+```
+
+answer:
+
+```yaml
+- error:
+    name: same-link-text-for-two-files
+    fields: {text: the notes, target: alpha.md}
+```
+
+# unknown-func-id
+Links up to `delta`, which the tree lacks, fail with `func-id-not-found`.
+
+tree in:
+
+```yaml
+functional specs:
+  - {id: alpha, markdown: ":Implementation: does alpha."}
+```
+
+asked:
+
+```yaml
+- {question: links, func_id: delta}
+```
+
+answer:
+
+```yaml
+- error:
+    name: func-id-not-found
+    fields: {func_id: delta}
+```
+
+***acceptance tests***

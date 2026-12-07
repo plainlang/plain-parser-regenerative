@@ -1,0 +1,49 @@
+---
+module: test-file
+func_id: test-file-preamble
+---
+
+***conformance tests***
+
+# section-and-preamble-lines
+A text line ahead of the first section line has its line, 6, and an unknown section line its own, 15.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+Stray text.
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+
+***edge cases***
+```
+
+findings:
+
+```yaml
+- name: content-before-first-test-file-section
+  fields:
+    raw: Stray text.
+  about:
+    file: tests/main/entry-point.plain
+  line: 6
+- name: unknown-test-file-section
+  fields:
+    raw: "***edge cases***"
+  about:
+    file: tests/main/entry-point.plain
+    section: acceptance tests
+  line: 15
+```
+
+***acceptance tests***

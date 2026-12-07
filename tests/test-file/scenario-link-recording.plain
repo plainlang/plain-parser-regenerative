@@ -1,0 +1,162 @@
+---
+module: test-file
+func_id: scenario-link-recording
+---
+
+***conformance tests***
+
+# link-recorded-and-replaced
+{% raw %}
+Each link of `runs`, one with a title and one whose text is a code variable, is recorded in reading order and replaced at its place, written with the variable's value, and the scenario holds these parts and no others, so it records no code variable.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+{% assign t = "the table" %}
+***conformance tests***
+
+# runs
+It reads [the notes](notes.md), [the plan](plan.md "Plan") and [{{ t | code_variable }}](table.json).
+
+***acceptance tests***
+```
+
+conformance tests:
+
+```yaml
+- id: runs
+  text: "It reads `[resource]the notes`, `[resource]the plan` and `[resource]the table`."
+  linked_resources:
+  - text: the notes
+    target: notes.md
+  - text: the plan
+    target: plan.md
+  - text: the table
+    target: table.json
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# fenced-link-not-recorded
+A link inside a fence is no linked resource and stays as written.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+~~~plain
+
+***conformance tests***
+
+# runs
+It prints:
+
+```
+See [missing](missing.md).
+```
+
+***acceptance tests***
+~~~
+
+conformance tests:
+
+```yaml
+- id: runs
+  text: "It prints:\n\n```\nSee [missing](missing.md).\n```"
+  linked_resources: []
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# comment-link-not-recorded
+A link on a comment line is no linked resource.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# runs
+It runs.
+> See [missing](missing.md).
+
+***acceptance tests***
+```
+
+conformance tests:
+
+```yaml
+- id: runs
+  text: It runs.
+  linked_resources: []
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# indented-line-is-code
+A link on a line indented four spaces after an empty line is code and is not recorded, and a reference-style link is recorded.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# runs
+It runs:
+
+    See [the notes](notes.md).
+
+It reads [the guide][g].
+
+[g]: guide.md
+
+***acceptance tests***
+```
+
+conformance tests:
+
+```yaml
+- id: runs
+  linked_resources:
+  - text: the guide
+    target: guide.md
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# whole-result-shape
+The well-formed test file gives this result, and the result holds these parts and no others: a result with any other part fails.
+
+`tests/main/entry-point.plain`: the well-formed test file.
+
+result:
+
+```yaml
+module: main
+func_id: entry-point
+conformance tests:
+- id: runs
+  text: It runs.
+  linked_resources: []
+acceptance tests: []
+findings: []
+```
+
+***acceptance tests***

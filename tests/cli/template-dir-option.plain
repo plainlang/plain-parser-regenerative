@@ -1,0 +1,82 @@
+---
+module: cli
+func_id: template-dir-option
+---
+
+***conformance tests***
+
+# relative-template-dir-option
+`plain-parser parse proj/main.plain --template-dir lib`, run in the directory holding `proj` and `lib`, prints the success form with the modules `base` and `main`.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+# template-dir-option-wins
+`plain-parser parse proj/main.plain --template-dir empty`, run in the directory holding `proj`, `lib` and the empty directory `empty`, prints the error form whose one :Finding: is `module-not-found`, its `module` being `base`, and exits with 1.
+- With `--template-dir ""` instead, it prints the success form with the modules `base` and `main`.
+- With `proj/config.yaml` holding `template_dir: []` instead, it exits with 2 and prints an error line ending with `[config-file-not-readable]`.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`proj/config.yaml`:
+
+```yaml
+template_dir: ../lib
+```
+
+***acceptance tests***

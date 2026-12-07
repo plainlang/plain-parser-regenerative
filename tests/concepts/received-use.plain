@@ -1,0 +1,274 @@
+---
+module: concepts
+func_id: received-use
+---
+
+***conformance tests***
+
+# home-of-used-concept-required
+:ReadProject: given `main.plain`, which lists both `root` and `middle` in `requires`, has `main` with the definitions of `<Alpha>` and `<Beta>`, in that order, and no finding.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - root
+  - middle
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`middle.plain`:
+
+```plain
+---
+requires:
+  - root
+exported_concepts:
+  - "<Beta>"
+---
+***definitions***
+
+- <Beta> is made of <Alpha>.
+
+***implementation reqs***
+
+- :Implementation: follows the middle rule.
+
+***functional specs***
+
+# middle-step
+:Implementation: does the middle step.
+```
+
+`root.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Alpha>"
+---
+***definitions***
+
+- <Alpha> is the first letter.
+
+***implementation reqs***
+
+- :Implementation: follows the root rule.
+
+***functional specs***
+
+# root-step
+:Implementation: does the root step.
+```
+
+result:
+
+```yaml
+modules:
+- name: root
+- name: middle
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Alpha> is the first letter."
+    - markdown: "- <Beta> is made of <Alpha>."
+findings: []
+```
+
+# home-of-used-concept-not-required
+:ReadProject: given `main.plain`, which receives the definition of `<Beta>` using `<Alpha>` but does not list `root` or `base`, which both export `<Alpha>`, fails with `definition-from-requires-uses-concept-not-required` in `main.plain`, its `concepts` being `<Alpha>`, its `definitions` that of `<Beta>` and its `homes` `base`, the one closer to the root.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - middle
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`middle.plain`:
+
+```plain
+---
+requires:
+  - root
+exported_concepts:
+  - "<Beta>"
+---
+***definitions***
+
+- <Beta> is made of <Alpha>.
+
+***implementation reqs***
+
+- :Implementation: follows the middle rule.
+
+***functional specs***
+
+# middle-step
+:Implementation: does the middle step.
+```
+
+`root.plain`:
+
+```plain
+---
+requires:
+  - base
+exported_concepts:
+  - "<Alpha>"
+---
+***definitions***
+
+- <Alpha> is the first letter.
+
+***implementation reqs***
+
+- :Implementation: follows the root rule.
+
+***functional specs***
+
+# root-step
+:Implementation: does the root step.
+```
+
+`base.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Alpha>"
+---
+***definitions***
+
+- <Alpha> is the first letter.
+
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+findings:
+
+```yaml
+- name: definition-from-requires-uses-concept-not-required
+  fields:
+    concepts:
+    - "<Alpha>"
+    definitions:
+    - "- <Beta> is made of <Alpha>."
+    homes:
+    - base
+  about:
+    file: main.plain
+```
+
+# every-unseen-concept-at-once
+:ReadProject: given `main.plain` fails with one `definition-from-requires-uses-concept-not-required`, its `concepts` being `<Gamma>` and then `<Alpha>`, its `definitions` that of `<Beta>` for each and its `homes` `root` for each.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - middle
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`middle.plain`:
+
+```plain
+---
+requires:
+  - root
+exported_concepts:
+  - "<Beta>"
+---
+***definitions***
+
+- <Beta> is made of <Gamma> and <Alpha>.
+
+***implementation reqs***
+
+- :Implementation: follows the middle rule.
+
+***functional specs***
+
+# middle-step
+:Implementation: does the middle step.
+```
+
+`root.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Alpha>"
+  - "<Gamma>"
+---
+***definitions***
+
+- <Alpha> is the first letter.
+
+- <Gamma> is the third letter.
+
+***implementation reqs***
+
+- :Implementation: follows the root rule.
+
+***functional specs***
+
+# root-step
+:Implementation: does the root step.
+```
+
+findings:
+
+```yaml
+- name: definition-from-requires-uses-concept-not-required
+  fields:
+    concepts:
+    - "<Gamma>"
+    - "<Alpha>"
+    definitions:
+    - "- <Beta> is made of <Gamma> and <Alpha>."
+    - "- <Beta> is made of <Gamma> and <Alpha>."
+    homes:
+    - root
+    - root
+  about:
+    file: main.plain
+```
+
+***acceptance tests***

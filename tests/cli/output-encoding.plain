@@ -1,0 +1,24 @@
+---
+module: cli
+func_id: output-encoding
+---
+
+***conformance tests***
+
+# ascii-standard-output
+`plain-parser parse main.plain`, run with a standard output whose encoding is ASCII, prints a :ParseDocument: whose text of `entry-point` holds `café`, and exits with 0.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point, café.
+```
+
+***acceptance tests***

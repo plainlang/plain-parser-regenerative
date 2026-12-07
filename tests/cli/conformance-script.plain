@@ -1,0 +1,124 @@
+---
+module: cli
+func_id: conformance-script
+---
+
+***conformance tests***
+
+# script-with-test-files
+`plain-parser parse main.plain` prints the success form and exits with 0.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+`config.yaml`:
+
+```yaml
+conformance-tests-script: run.sh
+tests-folder: tests
+```
+
+# functionality-without-test-file
+`plain-parser parse main.plain --tests-folder empty`, where the directory `empty` is empty, prints the error form whose one :Finding: is `functionality-without-test-file`, the `file` of its `about` being `main.plain` and its `func_id` `entry-point`, and exits with 1.
+- Its message is `Functionality main:entry-point has no test plain file. Add one, by convention tests/main/entry-point.plain, with the add-test-scenarios skill.`
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`config.yaml`:
+
+```yaml
+conformance-tests-script: run.sh
+```
+
+# script-without-tests-folder
+`plain-parser parse main.plain` exits with 2, prints an error line ending with `[conformance-script-without-tests-folder]` on standard error, and prints nothing on standard output.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`config.yaml`:
+
+```yaml
+conformance-tests-script: run.sh
+```
+
+# empty-tests-folder-is-none
+`plain-parser check main.plain` exits with 2 and prints an error line ending with `[conformance-script-without-tests-folder]` on standard error.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`config.yaml`:
+
+```yaml
+conformance-tests-script: run.sh
+tests-folder: ""
+```
+
+***acceptance tests***
+
+# script-without-tests-folder-before-entry
+`plain-parser parse missing.plain`, run in a directory holding no `missing.plain`, exits with 2 and prints an error line ending with `[conformance-script-without-tests-folder]` on standard error.
+
+`config.yaml`:
+
+```yaml
+conformance-tests-script: run.sh
+```

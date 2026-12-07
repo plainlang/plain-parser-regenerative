@@ -1,0 +1,120 @@
+---
+module: concepts
+func_id: required-concepts-through-requires
+---
+
+***conformance tests***
+
+# required-module-own-required-concepts
+:ReadProject: given `main.plain` has `modules` holding `base` and `main` and no finding, although nothing defines `<Board>`, which `base` lists in its `required_concepts`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+---
+required_concepts:
+  - "<Board>"
+---
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+result:
+
+```yaml
+modules:
+- name: base
+- name: main
+findings: []
+```
+
+# required-concept-not-received
+:ReadProject: given `main.plain`, whose import `shared` requires `<Task>`, fails with `required-concept-not-defined`, its `concepts` being `<Task>`, although `main` receives the definition of `<Task>` from `base`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+import:
+  - shared
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Task>"
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`shared.plain`:
+
+```plain
+---
+required_concepts:
+  - <Task>
+---
+***implementation reqs***
+
+- :Implementation: handles each <Task>.
+```
+
+findings:
+
+```yaml
+- name: required-concept-not-defined
+  fields:
+    concepts:
+    - "<Task>"
+  about:
+    file: main.plain
+```
+
+***acceptance tests***

@@ -1,0 +1,124 @@
+---
+module: concepts
+func_id: required-concepts-passed-up
+---
+
+***conformance tests***
+
+# required-concept-passed-up
+:ReadProject: given `main.plain`, whose import `middle` requires `<Board>`, which `main` defines, and imports `shared`, which requires `<Task>`, fails with `required-concept-not-defined`, its `concepts` being `<Task>` and no other concept.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - middle
+---
+***definitions***
+
+- <Board> is a set of tasks.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`middle.plain`:
+
+```plain
+---
+import:
+  - shared
+required_concepts:
+  - "<Board>"
+---
+***implementation reqs***
+
+- :Implementation: handles each <Board>.
+```
+
+`shared.plain`:
+
+```plain
+---
+required_concepts:
+  - <Task>
+---
+***implementation reqs***
+
+- :Implementation: handles each <Task>.
+```
+
+findings:
+
+```yaml
+- name: required-concept-not-defined
+  fields:
+    concepts:
+    - "<Task>"
+  about:
+    file: main.plain
+```
+
+# required-concept-passed-up-without-key
+:ReadProject: given `main.plain`, whose import `middle` has no `required_concepts` and imports `shared`, which requires `<Task>`, fails with `required-concept-not-defined`, its `concepts` being `<Task>`.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - middle
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`middle.plain`:
+
+```plain
+---
+import:
+  - shared
+---
+***implementation reqs***
+
+- :Implementation: follows the middle rule.
+```
+
+`shared.plain`:
+
+```plain
+---
+required_concepts:
+  - <Task>
+---
+***implementation reqs***
+
+- :Implementation: handles each <Task>.
+```
+
+findings:
+
+```yaml
+- name: required-concept-not-defined
+  fields:
+    concepts:
+    - "<Task>"
+  about:
+    file: main.plain
+```
+
+***acceptance tests***

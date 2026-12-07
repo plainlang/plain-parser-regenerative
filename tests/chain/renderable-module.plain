@@ -1,0 +1,116 @@
+---
+module: chain
+func_id: renderable-module
+---
+
+***conformance tests***
+
+# implementation-reqs-from-import
+:ReadProject: given `main.plain` has `main` with the item of `shared` as its one implementation req.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - shared
+---
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`shared.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the shared rule.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    implementation reqs:
+    - markdown: "- :Implementation: follows the shared rule."
+findings: []
+```
+
+# no-implementation-reqs
+:ReadProject: given `main.plain` fails with `missing-implementation-reqs` in `main.plain`.
+
+`main.plain`:
+
+```plain
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: missing-implementation-reqs
+  fields: {}
+  about:
+    file: main.plain
+```
+
+# no-functional-specs-before-no-implementation-reqs
+:ReadProject: given `main.plain`, with neither a `functional specs` section nor an `implementation reqs` item, fails with `missing-functional-specs` alone.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Task> is a unit of work.
+```
+
+findings:
+
+```yaml
+- name: missing-functional-specs
+  fields: {}
+  about:
+    file: main.plain
+```
+
+***acceptance tests***
+
+# frontmatter-list-not-followed
+:ReadProject: given `main.plain`, whose :Frontmatter: is not YAML and which has no `implementation reqs` item of its own, fails with `frontmatter-not-yaml` alone, although `shared.plain` holds an `implementation reqs` item.
+
+`main.plain`:
+
+```plain
+---
+import: [shared
+---
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`shared.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the shared rule.
+```
+
+findings:
+
+```yaml
+- name: frontmatter-not-yaml
+  fields: {}
+  about:
+    file: main.plain
+```

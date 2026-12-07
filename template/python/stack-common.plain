@@ -1,0 +1,102 @@
+---
+description: The Python stack shared by every core module of the parser, package, names, libraries, findings, unit tests and conformance tests.
+required_concepts: [":ReadModule:", ":ModuleResult:", ":Finding:", ":SectionTree:", ":WellFormedModule:", ":ReadProject:", ":ProjectResult:"]
+---
+
+***definitions***
+
+- :PythonPackage: is the package `plain_parser` under `src/plain_parser`.
+
+- :PackageApi: is [plain_parser.pyi](template/python/api/plain_parser.pyi), the pinned surface of `plain_parser`.
+
+- :Liquid2Notes: is [liquid2.md](template/python/notes/liquid2.md), the facts about python-liquid2.
+
+- :PyYamlNotes: is [pyyaml.md](template/python/notes/pyyaml.md), the facts about PyYAML.
+
+- :MistletoeNotes: is [mistletoe.md](template/python/notes/mistletoe.md), the facts about mistletoe.
+
+***implementation reqs***
+
+- :Implementation: is :PythonPackage:.
+
+- [pyproject.toml](template/python/base/pyproject.toml) is copied into the project unchanged before the first functionality is built.
+
+- A `.pyi` file a definition links pins public names of :PythonPackage:.
+  - Each name exists in its module as the file gives it.
+  - A function has the file's parameter names, order, kinds and defaults, and gives a value of the file's return type.
+  - A dataclass has the file's fields, in the file's order, and any other class the file's bases and attributes.
+  - A constant has the file's value.
+  - A name is built with the first core module whose functional specs need it.
+
+- :ReadModule: is `read_module` of :PackageApi:.
+
+- :ModuleResult: is the dataclass `ModuleResult` of :PackageApi:.
+  - An absent part is `None`.
+  - `code_variables` is a `list` of `dict`, each with the keys `placeholder`, `name` and `value`.
+  - `tree` is the :SectionTree: as a `dict`.
+
+- :ReadProject: is `read_project` of :PackageApi:.
+
+- :ProjectResult: is the dataclass `ProjectResult` of :PackageApi:.
+  - An absent part is `None`.
+  - Each entry of `modules` is a `dict` with the key `name`, and `tree` when the module has one.
+  - Each entry of `test_files` is a `dict` with the keys `name`, `module` and `func_id`.
+  - `resources` is a `dict` from each target to a `dict` with the key `path`, and `text` when linked files are loaded.
+
+- :Finding: is the dataclass `Finding` of :PackageApi:.
+  - `fields` and `about` are each a `dict` from part name to value, a text being a `str` and a number an `int`.
+  - `message` is the message of its topic-file entry with every placeholder filled.
+  - `line` is the :Finding:'s line as an `int`, given for every :Finding: whose `about` holds `item`, `func_id` or `scenario_id`, link and concept findings included.
+    - It is also given for any other :Finding: about a block or a line of the rendered text of the file at fault, or about a Liquid tag or output, unless it is an `invalid-liquid` whose engine gives no line, and is `None` otherwise.
+
+- Markdown is CommonMark as mistletoe 1.6.0 parses it.
+  - :MistletoeNotes: shows what mistletoe does when called.
+
+- Where a rule reads text as CommonMark, :Implementation: takes which markdown construct a piece of text is, and what CommonMark reads as its text, from mistletoe's tokens, never from raw text.
+  - The lines of a token's own block are read only for where the token sits and for the `>` marks of a block quote.
+
+- Liquid is python-liquid2 0.4.0.
+  - :Liquid2Notes: shows what python-liquid2 does when called.
+
+- YAML is PyYAML 6.0.3.
+  - :PyYamlNotes: shows what PyYAML does when called.
+
+- :Implementation: has no runtime dependency outside the standard library other than mistletoe, python-liquid2 and PyYAML.
+
+- `MESSAGES` of `plain_parser._messages` maps the name of each error :PythonPackage: reports to its entry's message, copied character for character from the topic file.
+
+- One function of `plain_parser._messages` builds every :Finding: from its name, its fields, its `about` and the text of each of its parts.
+
+- No module of :PythonPackage: other than `plain_parser._messages` holds the text of an entry's message.
+
+- :UnitTests: are run by [run_unittests_python.sh](test_scripts/run_unittests_python.sh).
+
+- :UnitTests: call only the functions of `plain_parser` that an implementation req names for a call or a question, never the package's internals, and mock nothing.
+
+- :UnitTests: make no network calls.
+
+- :UnitTests: keep their `.plain` modules and templates under `tests/data`.
+
+- :UnitTests: assert a :Finding: by its `name`, `fields` and `about`, never by its `message`.
+  - A field marked `from` is asserted by its presence alone.
+
+- :UnitTests: build every module they read from :WellFormedModule:, changing only what the test exercises.
+
+***test reqs***
+
+- :ConformanceTests: are pytest modules that import the installed `plain_parser`.
+
+- :ConformanceTests: are run by [run_conformance_tests_python.sh](test_scripts/run_conformance_tests_python.sh) after [prepare_environment_python.sh](test_scripts/prepare_environment_python.sh) has prepared the environment.
+
+- :ConformanceTests: skip no test.
+
+- :ConformanceTests: pass under any value of `PYTHONHASHSEED`.
+
+- :ConformanceTests: write the files a scenario shows under pytest's `tmp_path`, and take no input from outside it.
+
+- :ConformanceTests: compare a :Finding: by its `name`, `fields` and `about`, and by its `line` where a scenario shows one, never by its `message`.
+
+- :ConformanceTests: never scan raw text for a construct a library parses.
+
+- Where a scenario says that a value holds these parts and no others, :ConformanceTests: take the parts of a result dataclass of `plain_parser` or a `Finding` as the names of its dataclass fields whose value is not `None`, and the parts of a `dict` as its keys, a block's part named with a space being the field with `_` for the space.
+  - The parts a `Finding` has of its own are `message` and `line`.

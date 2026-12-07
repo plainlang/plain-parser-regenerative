@@ -1,0 +1,16 @@
+---
+description: Python library hooks for the module-structure core module.
+import:
+  - stack-common
+required_concepts: [":ItemText:", ":RenderedText:"]
+---
+
+***implementation reqs***
+
+- mistletoe parses the :RenderedText: with a `MarkdownRenderer` active, and a `BlankLine` token counts as no block.
+
+- A block's text nodes are mistletoe's `RawText` and `HtmlSpan` tokens.
+
+- :ItemText: is the text mistletoe's `MarkdownRenderer` writes for the item's blocks.
+
+- The lazy continuation lines of a comment are found from the `line_number` of the blocks around it.

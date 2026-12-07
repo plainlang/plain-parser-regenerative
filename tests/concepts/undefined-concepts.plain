@@ -1,0 +1,350 @@
+---
+module: concepts
+func_id: undefined-concepts
+---
+
+***conformance tests***
+
+# imported-item-uses-own-definition
+:ReadProject: given `main.plain`, whose import `lib` uses `<Task>`, which `main` defines, has `modules` holding `main` and no finding.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - lib
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: handles each <Task>.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+findings: []
+```
+
+# names-no-concept
+:ReadProject: given `main.plain`, whose body renders to hold `<br>` and ` at 10`, a colon, `30`, a colon and `45`, has `modules` holding `main` and no finding.
+
+{% raw %}
+`main.plain`:
+
+```plain
+{% assign c = ":" %}
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: ends each line with <br> at 10{{ c }}30{{ c }}45.
+```
+{% endraw %}
+
+result:
+
+```yaml
+modules:
+- name: main
+findings: []
+```
+
+# undefined-in-functionality
+:ReadProject: given `main.plain` fails with `undefined-concept` at `entry-point`, its `concept` being `<Shelf>` and its `markdown` the body.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point on a <Shelf>.
+```
+
+findings:
+
+```yaml
+- name: undefined-concept
+  fields:
+    concept: "<Shelf>"
+    markdown: ":Implementation: has an entry point on a <Shelf>."
+    chain_modules:
+    - main
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+```
+
+# concept-used-twice-in-item
+:ReadProject: given `main.plain` fails with two identical `undefined-concept` findings for the item that uses `<Lane>` twice.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+- :Implementation: has a <Lane> beside each <Lane>.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: undefined-concept
+  fields:
+    concept: "<Lane>"
+    markdown: "- :Implementation: has a <Lane> beside each <Lane>."
+    chain_modules:
+    - main
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: undefined-concept
+  fields:
+    concept: "<Lane>"
+    markdown: "- :Implementation: has a <Lane> beside each <Lane>."
+    chain_modules:
+    - main
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+```
+
+# unlisted-ancestor-export-undefined
+:ReadProject: given `main.plain`, which does not list `root`, fails with `undefined-concept`, its `concept` being `<Beta>`, which only `root` exports.
+- It fails also with `undefined-concept` in `root.plain`, its `concept` being `<Alpha>` and its `chain_modules` `middle`, which receives the definition of `<Beta>` and defines no `<Alpha>`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - middle
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point and a <Beta>.
+```
+
+`middle.plain`:
+
+```plain
+---
+requires:
+  - root
+---
+***implementation reqs***
+
+- :Implementation: follows the middle rule.
+
+***functional specs***
+
+# middle-step
+:Implementation: does the middle step.
+```
+
+`root.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Beta>"
+---
+***definitions***
+
+- <Alpha> is the first letter.
+
+- <Beta> follows <Alpha>.
+
+***implementation reqs***
+
+- :Implementation: follows the root rule.
+
+***functional specs***
+
+# root-step
+:Implementation: does the root step.
+```
+
+findings:
+
+```yaml
+- name: undefined-concept
+  fields:
+    concept: "<Beta>"
+    markdown: ":Implementation: has an entry point and a <Beta>."
+    chain_modules:
+    - main
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+- name: undefined-concept
+  fields:
+    concept: "<Alpha>"
+    markdown: "- <Beta> follows <Alpha>."
+    chain_modules:
+    - middle
+  about:
+    file: root.plain
+    section: definitions
+    item: 2
+```
+
+# independent-faults
+:ReadProject: given `main.plain` fails with `definition-not-starting-with-concept`, `concept-defined-twice` and four `undefined-concept` findings in `main.plain`, one in each section, and with `undefined-concept` in `base.plain`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***definitions***
+
+- A board is a set of lanes.
+
+- <Task> sits on a <Board>.
+
+- <Task> is a job.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+- :Implementation: puts each <Task> in a <Lane>.
+
+***test reqs***
+
+- :ConformanceTests: use a <Shelf>.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point and a <Card>.
+```
+
+`base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule on a <Mesh>.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+findings:
+
+```yaml
+- name: definition-not-starting-with-concept
+  fields:
+    markdown: "- A board is a set of lanes."
+  about:
+    file: main.plain
+    section: definitions
+    item: 1
+- name: concept-defined-twice
+  fields:
+    concepts:
+    - "<Task>"
+  about:
+    file: main.plain
+- name: undefined-concept
+  fields:
+    concept: "<Board>"
+    markdown: "- <Task> sits on a <Board>."
+    chain_modules:
+    - main
+  about:
+    file: main.plain
+    section: definitions
+    item: 2
+- name: undefined-concept
+  fields:
+    concept: "<Lane>"
+    markdown: "- :Implementation: puts each <Task> in a <Lane>."
+    chain_modules:
+    - main
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: undefined-concept
+  fields:
+    concept: "<Shelf>"
+    markdown: "- :ConformanceTests: use a <Shelf>."
+    chain_modules:
+    - main
+  about:
+    file: main.plain
+    section: test reqs
+    item: 1
+- name: undefined-concept
+  fields:
+    concept: "<Card>"
+    markdown: ":Implementation: has an entry point and a <Card>."
+    chain_modules:
+    - main
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+- name: undefined-concept
+  fields:
+    concept: "<Mesh>"
+    markdown: "- :Implementation: follows the base rule on a <Mesh>."
+    chain_modules:
+    - base
+  about:
+    file: base.plain
+    section: implementation reqs
+    item: 1
+```
+
+***acceptance tests***

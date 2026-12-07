@@ -1,0 +1,464 @@
+---
+module: module-structure
+func_id: functionalities
+---
+
+***conformance tests***
+
+# liquid-writes-functionality
+{% raw %}
+A heading that Liquid writes opens the functionality `step-2`, and a heading holding the code variable `third`, whose value is `step-3`, opens `step-3`.
+
+`main.plain`:
+
+```plain
+{% assign second = "step-2" %}{% assign third = "step-3" %}
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+# {{ second }}
+:Implementation: does the second step.
+
+# {{ third | code_variable }}
+:Implementation: does the third step.
+```
+
+tree, functional specs:
+
+```yaml
+- id: entry-point
+  markdown: ":Implementation: has an entry point."
+  linked_resources: []
+  conformance_tests: []
+  acceptance_tests: []
+- id: step-2
+  markdown: ":Implementation: does the second step."
+  linked_resources: []
+  conformance_tests: []
+  acceptance_tests: []
+- id: step-3
+  markdown: ":Implementation: does the third step."
+  linked_resources: []
+  conformance_tests: []
+  acceptance_tests: []
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# heading-outside-functional-specs
+A `#` heading in `implementation reqs` fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+# entry-point
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: heading-outside-functional-specs
+  fields:
+    raw: entry-point
+  about:
+    file: main.plain
+    section: implementation reqs
+```
+
+# heading-level-two
+A `##` heading in `functional specs` fails, naming no func-id.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+## entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: heading-not-level-one
+  fields:
+    level: 2
+    raw: entry-point
+  about:
+    file: main.plain
+    section: functional specs
+```
+
+# invalid-func-id
+A heading whose text is not a func-id fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# Entry_Point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: invalid-func-id
+  fields:
+    raw: Entry_Point
+  about:
+    file: main.plain
+    section: functional specs
+```
+
+# functionality-without-body
+A heading followed directly by the next heading has no body and fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+
+# second-step
+:Implementation: has a second step.
+```
+
+findings:
+
+```yaml
+- name: functionality-without-body
+  fields:
+    func_id: entry-point
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+```
+
+# setext-heading-in-body
+An underlined heading in a body fails, although its text is a func-id, an HTML block holding two `#` headings fails once, an HTML comment holding a section marker fails, a `#` heading in a fenced code block inside an HTML block fails, and a `#` heading in a fenced code block outside one is code and passes.
+
+`main.plain`:
+
+~~~plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+entry-point
+===========
+
+<details>
+# second-step
+:Implementation: does a second step.
+# third-step
+
+<!--
+***test reqs***
+-->
+
+<details>
+<summary>Example</summary>
+```plain
+# fourth-step
+```
+</details>
+
+```
+# not-a-step
+```
+~~~
+
+findings:
+
+```yaml
+- name: underlined-heading
+  fields:
+    raw: entry-point
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+- name: line-inside-html-block
+  fields: {}
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+- name: line-inside-html-block
+  fields: {}
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+- name: line-inside-html-block
+  fields: {}
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+```
+
+# setext-heading-in-list-item
+An underlined heading inside a list item fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+  Title
+  -----
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: underlined-heading
+  fields:
+    raw: Title
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 1
+```
+
+# setext-heading-outside-functional-specs
+An underlined heading at the top level of `implementation reqs` fails as a block outside `functional specs`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+entry-point
+===========
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: block-outside-functional-specs
+  fields:
+    raw: entry-point
+  about:
+    file: main.plain
+    section: implementation reqs
+```
+
+# duplicate-and-empty-body
+A duplicate heading directly after the first `entry-point` fails, and so does the first one's empty body, and an item opening with a comment under the duplicate heading names `entry-point`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+
+# entry-point
+:Implementation: has an entry point.
+
+- > A note.
+```
+
+findings:
+
+```yaml
+- name: duplicate-func-id
+  fields:
+    func_id: entry-point
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+- name: functionality-without-body
+  fields:
+    func_id: entry-point
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+```
+
+# fault-under-first-functionality
+An underlined heading and a faulty item in the first of two functionalities both fail and name the first one's func-id; a `##` heading below them and a faulty item after it fail and name none.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# first-step
+:Implementation: does a first step.
+
+Notes
+-----
+
+- > A note.
+
+## Details
+
+- > Another note.
+
+# second-step
+:Implementation: does a second step.
+```
+
+findings:
+
+```yaml
+- name: underlined-heading
+  fields:
+    raw: Notes
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: first-step
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: first-step
+- name: heading-not-level-one
+  fields:
+    level: 2
+    raw: Details
+  about:
+    file: main.plain
+    section: functional specs
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: functional specs
+```
+
+***acceptance tests***
+
+# heading-with-several-faults
+A `##` heading with an invalid func-id in `implementation reqs` fails with `heading-outside-functional-specs` alone.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+## Bad_Id
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: heading-outside-functional-specs
+  fields:
+    raw: Bad_Id
+  about:
+    file: main.plain
+    section: implementation reqs
+```
+
+# level-two-heading-hides-empty-body
+A `##` heading directly after `# entry-point` fails with `heading-not-level-one` alone, not with `functionality-without-body`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+## details
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: heading-not-level-one
+  fields:
+    level: 2
+    raw: details
+  about:
+    file: main.plain
+    section: functional specs
+```

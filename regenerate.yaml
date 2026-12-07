@@ -1,0 +1,4 @@
+spec: cli.plain
+template: template/python
+toolchain: python-3.11
+output: regenerated

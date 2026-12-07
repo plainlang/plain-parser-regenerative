@@ -1,0 +1,76 @@
+---
+module: test-file
+func_id: scenario-fences
+---
+
+***conformance tests***
+
+# heading-lines
+A heading's own fault has the heading's line, 8 and 18, and a fault of a whole scenario the line of its heading, 14 and 21.
+
+`tests/main/entry-point.plain`:
+
+~~~plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# Runs
+It runs.
+
+# walks
+It walks.
+
+# empty
+
+***acceptance tests***
+
+# walks
+It walks again.
+
+# open
+It prints:
+```
+# not-a-heading
+~~~
+
+findings:
+
+```yaml
+- name: invalid-scenario-id
+  fields:
+    raw: Runs
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+  line: 8
+- name: scenario-without-text
+  fields:
+    scenario_id: empty
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+    scenario_id: empty
+  line: 14
+- name: duplicate-scenario-id
+  fields:
+    scenario_id: walks
+  about:
+    file: tests/main/entry-point.plain
+    section: acceptance tests
+    scenario_id: walks
+  line: 18
+- name: scenario-code-block-not-closed
+  fields:
+    scenario_id: open
+  about:
+    file: tests/main/entry-point.plain
+    section: acceptance tests
+    scenario_id: open
+  line: 21
+```
+
+***acceptance tests***

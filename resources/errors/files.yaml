@@ -1,0 +1,26 @@
+# Errors about a file the parser is given or finds: its name, where it is, what it holds.
+
+base64-data-in-plain-file:
+  message: "Plain file '{file}' contains a base64-encoded blob ({length} characters). This is not supported. Remove the base64 data from the file."
+  fields:
+    length: {type: number}
+
+template-not-utf8:
+  message: "{decode_error}"
+  fields:
+    template: {type: text}
+    decode_error: {type: text, from: library}
+
+file-extension-not-plain:
+  message: "Plain syntax error: Invalid plain file extension: {suffix}. Expected: .plain."
+  fields:
+    suffix: {type: text}
+
+module-not-found:
+  message: "Module does not exist ({module})."
+  fields:
+    module: {type: text}
+
+file-not-utf8:
+  message: "Plain syntax error: File '{file}' is not UTF-8 text."
+  fields: {}

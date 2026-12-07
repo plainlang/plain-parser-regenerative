@@ -1,0 +1,284 @@
+---
+module: module-structure
+func_id: comments
+---
+
+***conformance tests***
+
+# comments-outside-functionalities
+Three comments, before the first section, in `implementation reqs` and before the first heading, are in no item and no body.
+
+`main.plain`:
+
+```plain
+> First comment.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+> Second comment.
+
+***functional specs***
+
+> Third comment.
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+tree:
+
+```yaml
+implementation reqs:
+- markdown: "- :Implementation: is built from this module alone."
+functional specs:
+- id: entry-point
+  markdown: ":Implementation: has an entry point."
+  linked_resources: []
+  conformance_tests: []
+  acceptance_tests: []
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# comment-in-item
+A comment under an item is no part of the item's text, and two blank lines under the comment fail nothing.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+  > A comment.
+
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+tree, implementation reqs:
+
+```yaml
+- markdown: "- :Implementation: is built from this module alone."
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# comment-above-heading
+A comment directly above `# entry-point` leaves the heading a functionality heading, and an HTML block line directly under a comment starts a block of its own, kept in the body.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+> Why it exists.
+# entry-point
+:Implementation: has an entry point.
+
+> A note.
+<div>Kept.</div>
+```
+
+tree, functional specs:
+
+```yaml
+- id: entry-point
+  markdown: ":Implementation: has an entry point.\n\n<div>Kept.</div>"
+  linked_resources: []
+  conformance_tests: []
+  acceptance_tests: []
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# gt-in-code-block-is-code
+A `>` line inside a fenced code block of a body is code and stays in the body.
+
+`main.plain`:
+
+~~~plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+```
+> not a comment
+```
+~~~
+
+tree, functional specs:
+
+~~~yaml
+- id: entry-point
+  markdown: ":Implementation: has an entry point.\n\n```\n> not a comment\n```"
+  linked_resources: []
+  conformance_tests: []
+  acceptance_tests: []
+~~~
+
+findings:
+
+```yaml
+[]
+```
+
+# comment-lazy-line-in-body
+Two lines directly under a nested comment in a body fail once, placed like the comment, and an item opening with a comment that a line joins fails beside that line.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- > A note.
+It goes on.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+> > A comment.
+It continues the comment.
+And again.
+
+:Implementation: has a second paragraph.
+```
+
+findings:
+
+```yaml
+- name: line-joined-to-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: line-joined-to-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+```
+
+# marker-after-comment-line
+A `test reqs` marker directly under a comment fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+> A comment.
+***test reqs***
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: line-joined-to-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: implementation reqs
+```
+
+# comment-only-body
+A body holding only a comment fails as empty.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+> A comment.
+```
+
+findings:
+
+```yaml
+- name: functionality-without-body
+  fields:
+    func_id: entry-point
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+```
+
+***acceptance tests***
+
+# misspelled-marker-after-comment-line
+A misspelled `test reqs` marker directly under a comment fails with `line-joined-to-comment` alone, not with `unknown-section`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+> A comment.
+***test req***
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: line-joined-to-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: implementation reqs
+```

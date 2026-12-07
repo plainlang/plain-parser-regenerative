@@ -1,0 +1,338 @@
+---
+module: project
+func_id: resource-loading
+---
+
+***conformance tests***
+
+# utf8-file-loads
+:ReadProject: given `main.plain`, with linked files loaded, gives the target `notes.md` its `path` and its `text`.
+- :TestsFolders: are `tests`.
+- Linked files are loaded.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [notes](notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`notes.md`:
+
+```markdown
+Café notes.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+test files: []
+resources:
+  notes.md:
+    path: notes.md
+    text: "Café notes.\n"
+findings: []
+```
+
+# prefixed-run-below-limit-loads
+:ReadProject: given `main.plain`, with linked files loaded, loads `small.md`, whose run of 8180 `A` characters is 8202 characters with its `data:` prefix.
+- :TestsFolders: are `tests`.
+- Linked files are loaded.
+- `small.md` holds `data:image/png;base64,` and then a run of 8180 `A` characters.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [small](small.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+test files: []
+resources:
+  small.md:
+    path: small.md
+findings: []
+```
+
+# loading-off-skips-bad-file
+:ReadProject: given `main.plain`, with loading off, maps `notes.md`, which is not UTF-8, with its `path` alone.
+- :TestsFolders: are `tests`.
+- `notes.md` holds `Café notes.` in Latin-1, the byte `E9` for the `é`.
+- The entry of `notes.md` holds these parts and no others.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [notes](notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+test files: []
+resources:
+  notes.md:
+    path: notes.md
+findings: []
+```
+
+# blob-length-counts-prefix-and-padding
+:ReadProject: given `main.plain`, with linked files loaded, fails with `base64-data-in-linked-file` once for each of the two runs in `logo.md`, the first with its prefix and padding counted.
+- Linked files are loaded.
+- `logo.md` holds `data:image/png;base64,`, then 8192 `A` characters, then `==`, a space, and a run of 9000 `B` characters.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [logo](logo.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: base64-data-in-linked-file
+  fields:
+    target: logo.md
+    length: 8216
+  about:
+    file: logo.md
+- name: base64-data-in-linked-file
+  fields:
+    target: logo.md
+    length: 9000
+  about:
+    file: logo.md
+```
+
+# file-gone-when-read
+:ReadProject: given `main.plain`, with linked files loaded, fails with `linked-file-no-longer-there` when `notes.md` is deleted after it is located and before it is read.
+- Linked files are loaded.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [notes](notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`notes.md`:
+
+```markdown
+Notes.
+```
+
+findings:
+
+```yaml
+- name: linked-file-no-longer-there
+  fields:
+    target: notes.md
+  about:
+    file: notes.md
+```
+
+# placed-in-linked-file
+:ReadProject: given `main.plain`, with linked files loaded, fails with `linked-file-not-text` once, placed in `cafe.md`, which both `main` and `base` link.
+- Linked files are loaded.
+- `cafe.md` holds `Café notes.` in Latin-1, the byte `E9` for the `é`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [cafe](cafe.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule, see [cafe](cafe.md).
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+findings:
+
+```yaml
+- name: linked-file-not-text
+  fields:
+    target: cafe.md
+  about:
+    file: cafe.md
+```
+
+# every-bad-file
+:ReadProject: given `main.plain`, with linked files loaded, fails with `linked-file-not-text` for `a.md`, `base64-data-in-linked-file` for `b.md`, and `same-link-text-for-two-files` for each of the two links of the text `notes`.
+- Linked files are loaded.
+- `a.md` holds `Café notes.` in Latin-1, the byte `E9` for the `é`.
+- `b.md` holds a run of 8192 `A` characters.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [zeta](a.md) and [alpha](b.md).
+- See [notes](c.md) and [notes](d.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`c.md`:
+
+```markdown
+C.
+```
+
+`d.md`:
+
+```markdown
+D.
+```
+
+findings:
+
+```yaml
+- name: linked-file-not-text
+  fields:
+    target: a.md
+  about:
+    file: a.md
+- name: base64-data-in-linked-file
+  fields:
+    target: b.md
+    length: 8192
+  about:
+    file: b.md
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: c.md
+  about:
+    file: main.plain
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: d.md
+  about:
+    file: main.plain
+```
+
+# link-in-file-imported-without-tree
+:ReadProject: given `main.plain`, which holds a stray paragraph and imports `common`, with linked files loaded, fails with `text-outside-functional-specs`, with `link-target-not-found` for the missing `notes.md`, placed in `common.plain`, and with `base64-data-in-linked-file` for `data.md`, which `common` links.
+- Linked files are loaded.
+- `data.md` holds a run of 8192 `A` characters.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - common
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+Stray paragraph.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`common.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the common rule, see [notes](notes.md).
+- :Implementation: keeps [the data](data.md) beside it.
+```
+
+findings:
+
+```yaml
+- name: text-outside-functional-specs
+  fields:
+    raw: Stray paragraph.
+  about:
+    file: main.plain
+    section: implementation reqs
+- name: link-target-not-found
+  fields:
+    target: notes.md
+    directories: "the directories of :TemplateDirs:"
+  about:
+    file: common.plain
+    section: implementation reqs
+    item: 1
+- name: base64-data-in-linked-file
+  fields:
+    target: data.md
+    length: 8192
+  about:
+    file: data.md
+```
+
+***acceptance tests***

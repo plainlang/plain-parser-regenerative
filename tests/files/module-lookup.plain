@@ -1,0 +1,112 @@
+---
+module: files
+func_id: module-lookup
+---
+
+***conformance tests***
+
+# lookup-module-directory-first
+:ReadProject: given `main.plain` reads the `main.plain` of the first directory of :TemplateDirs:, although `templates` holds a `main.plain` too.
+- :TemplateDirs: are the directory holding `main.plain`, then `templates`.
+- `main.plain` is the well-formed module.
+- `templates/main.plain` is the well-formed module with ` It is read from the template directory.` added at the end of its last line.
+- The result and its entry of `modules` each hold these parts and no others, and its `tree` is compared only in the parts the block shows.
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    functional specs:
+    - id: entry-point
+      markdown: ":Implementation: has an entry point."
+findings: []
+```
+
+# module-name-without-directories
+:ReadProject: given the path `specs/main.plain` reads the `main.plain` of `templates`, since the :ModuleName: of the path is `main`.
+- :TemplateDirs: are `templates` alone.
+- `specs/main.plain` is the well-formed module with ` It is read from specs.` added at the end of its last line.
+- `templates/main.plain` is the well-formed module.
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    functional specs:
+    - id: entry-point
+      markdown: ":Implementation: has an entry point."
+findings: []
+```
+
+# wrong-suffix
+:ReadProject: given `main.txt` fails with `file-extension-not-plain` and has no `modules`, also when no file exists.
+- No file is written, and :TemplateDirs: are the directory the path is relative to.
+
+findings:
+
+```yaml
+- name: file-extension-not-plain
+  fields:
+    suffix: .txt
+  about:
+    file: main.txt
+```
+
+modules:
+
+```yaml
+null
+```
+
+# no-suffix
+:ReadProject: given `main` fails with `file-extension-not-plain`, its `suffix` being empty, although `main.plain` is the well-formed module.
+
+findings:
+
+```yaml
+- name: file-extension-not-plain
+  fields:
+    suffix: ""
+  about:
+    file: main
+```
+
+# only-suffix
+:ReadProject: given `.plain` fails with `file-extension-not-plain`, its `suffix` being empty, although a file `.plain` holds the well-formed module.
+- :TemplateDirs: are the directory holding `.plain`.
+
+findings:
+
+```yaml
+- name: file-extension-not-plain
+  fields:
+    suffix: ""
+  about:
+    file: .plain
+```
+
+# missing-module
+:ReadProject: given `main.plain` fails with `module-not-found` when no directory of :TemplateDirs: holds it, and has no `modules`.
+- No file is written, and :TemplateDirs: are the directory the path is relative to.
+
+findings:
+
+```yaml
+- name: module-not-found
+  fields:
+    module: main
+  about:
+    file: main.plain
+```
+
+modules:
+
+```yaml
+null
+```
+
+***acceptance tests***

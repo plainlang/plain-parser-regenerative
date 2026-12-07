@@ -1,0 +1,300 @@
+---
+module: cli
+func_id: tests-folder-option
+---
+
+***conformance tests***
+
+# folder-option
+`plain-parser parse main.plain --tests-folder tests` prints the success form listing `tests/main/entry-point.plain`, bound to `main:entry-point`, with the conformance scenario `runs` on `entry-point` holding only the keys `id`, `text` and `linked_resources`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+# no-folder-reads-none
+`plain-parser parse main.plain`, with no config file, prints the success form with no :TestPlainFile: listed and no scenario on `entry-point`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+# folder-from-config
+`plain-parser parse main.plain` prints the success form listing `tests/main/entry-point.plain`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+`config.yaml`:
+
+```yaml
+tests-folder: tests
+```
+
+# folder-list-from-config
+`plain-parser parse main.plain` prints the success form with the conformance scenarios `runs` and then `again`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+`more/second.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# again
+It runs again.
+
+***acceptance tests***
+```
+
+`config.yaml`:
+
+```yaml
+tests-folder:
+  - tests
+  - more
+```
+
+# repeated-option
+`plain-parser parse main.plain --tests-folder more --tests-folder tests`, with no config file, prints the success form with the conformance scenarios `again` and then `runs`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+`more/second.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# again
+It runs again.
+
+***acceptance tests***
+```
+
+# option-replaces-config
+`plain-parser parse main.plain --tests-folder tests` prints the success form listing only `tests/main/entry-point.plain`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+`other/x.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# elsewhere
+It runs elsewhere.
+
+***acceptance tests***
+```
+
+`config.yaml`:
+
+```yaml
+tests-folder: other
+```
+
+# empty-option-not-given
+`plain-parser parse main.plain --tests-folder ""` prints the success form with no :TestPlainFile: listed, as with no option.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+***acceptance tests***
