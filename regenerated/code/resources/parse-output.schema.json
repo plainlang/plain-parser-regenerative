@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "parse-output.schema.json",
+  "title": "plain-parser parse output",
+  "description": "The JSON document `plain-parser parse` prints: the success form for a project read with no finding, the error form otherwise.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/success"
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ],
+  "$defs": {
+    "formatVersion": {
+      "const": 3
+    },
+    "success": {
+      "type": "object",
+      "required": [
+        "format_version",
+        "modules",
+        "resources",
+        "test_plain_files"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "format_version": {
+          "$ref": "#/$defs/formatVersion"
+        },
+        "modules": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The `modules` of the project result, root first and the entry module last.",
+          "items": {
+            "type": "object",
+            "required": [
+              "module",
+              "tree"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "module": {
+                "type": "string",
+                "description": "The module's `name`."
+              },
+              "tree": {
+                "$ref": "spec-tree.schema.json",
+                "description": "The module's `tree`."
+              }
+            }
+          }
+        },
+        "resources": {
+          "type": "object",
+          "description": "Each target of the resource map, as written, to its `path`; empty when the project result has no `resources`.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "test_plain_files": {
+          "type": "object",
+          "description": "Each entry of the `test files` of the project result, by its `name`, to its `module` and `func_id`; empty when there is none.",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "module",
+              "func_id"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "module": {
+                "type": "string"
+              },
+              "func_id": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "format_version",
+        "findings"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "format_version": {
+          "$ref": "#/$defs/formatVersion"
+        },
+        "findings": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Every finding of the project result.",
+          "items": {
+            "$ref": "#/$defs/finding"
+          }
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "name",
+        "fields",
+        "about",
+        "message",
+        "line"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of its error entry, such as `module-not-found`."
+        },
+        "fields": {
+          "type": "object",
+          "description": "A value for each field of that entry, an optional field only when it has a value."
+        },
+        "about": {
+          "type": "object",
+          "description": "Where in a file the fault is.",
+          "required": [
+            "file"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "section": {
+              "type": "string"
+            },
+            "item": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "func_id": {
+              "type": "string"
+            },
+            "scenario_id": {
+              "type": "string"
+            }
+          }
+        },
+        "message": {
+          "type": "string",
+          "description": "The entry's message with every placeholder filled."
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "The line its stack gives it, `null` when the stack gives none."
+        }
+      }
+    }
+  }
+}

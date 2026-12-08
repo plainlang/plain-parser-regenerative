@@ -1,0 +1,96 @@
+# Errors of a link to a file, and of the file it links.
+
+link-not-relative:
+  message: "Plain syntax error: Only relative links are allowed{where} (text: {text}, target: {target})."
+  fields:
+    text: {type: text}
+    target: {type: text}
+    file: {type: text, optional: true}
+    scenario_id: {type: text, optional: true}
+  parts:
+    where: "empty for a link of a module, and ` in test plain file '{file}', scenario `{scenario_id}`` for a link of a scenario"
+
+link-text-empty-or-not-plain:
+  message: "Plain syntax error: Link{where} must have text specified (link: {target})."
+  fields:
+    target: {type: text}
+    file: {type: text, optional: true}
+    scenario_id: {type: text, optional: true}
+  parts:
+    where: "empty for a link of a module, and ` in test plain file '{file}', scenario `{scenario_id}`` for a link of a scenario"
+
+link-to-plain-file:
+  message: "Referenced resource '{target}'{where} is a .plain file. Referencing .plain files through Linked Resources is not supported. Please use the import section to include definitions or implementation/test requirements from another module."
+  fields:
+    target: {type: text}
+    file: {type: text, optional: true}
+    scenario_id: {type: text, optional: true}
+  parts:
+    where: "empty for a link of a module, and ` in test plain file '{file}', scenario `{scenario_id}`` for a link of a scenario"
+
+link-target-path-not-simplified:
+  message: "Plain syntax error: Link {target}{where} must be written in clean form, as {clean}."
+  fields:
+    target: {type: text}
+    clean: {type: text}
+    file: {type: text, optional: true}
+    scenario_id: {type: text, optional: true}
+  parts:
+    where: "empty for a link of a module, and ` in test plain file '{file}', scenario `{scenario_id}`` for a link of a scenario"
+
+link-in-unsupported-form:
+  message: "Plain syntax error: Link{where} must be written inline as [text](target), not in reference style (text: {text}, target: {target})."
+  fields:
+    text: {type: text}
+    target: {type: text}
+    file: {type: text, optional: true}
+    scenario_id: {type: text, optional: true}
+  parts:
+    where: "empty for a link of a module, and ` in test plain file '{file}', scenario `{scenario_id}`` for a link of a scenario"
+
+link-target-not-found:
+  message: "Plain syntax error: Link {target}{where} does not exist. Linked resources are looked up relative to the following directories (highest to lowest precedence):\n{directory_lines}"
+  fields:
+    target: {type: text}
+    directories: {type: list of path}
+    file: {type: text, optional: true}
+    scenario_id: {type: text, optional: true}
+  parts:
+    where: "empty for a link of a module, and ` in test plain file '{file}', scenario `{scenario_id}`` for a link of a scenario"
+    directory_lines: "one line for each directory of {directories}: two spaces, its position counted from 1, `. ` and the directory, the lines joined with line feeds"
+
+link-target-is-folder:
+  message: "Plain syntax error: Link {target}{where} must be a file (resolved to {path})."
+  fields:
+    target: {type: text}
+    path: {type: path}
+    file: {type: text, optional: true}
+    scenario_id: {type: text, optional: true}
+  parts:
+    where: "empty for a link of a module, and ` in test plain file '{file}', scenario `{scenario_id}`` for a link of a scenario"
+
+link-target-outside-project-folders:
+  message: "Plain syntax error: Link {target}{where} resolves to {path}, outside the entry module's directory and the template directories."
+  fields:
+    target: {type: text}
+    path: {type: path}
+    file: {type: text, optional: true}
+    scenario_id: {type: text, optional: true}
+  parts:
+    where: "empty for a link of a module, and ` in test plain file '{file}', scenario `{scenario_id}`` for a link of a scenario"
+
+linked-file-not-text:
+  message: "Referenced resource '{target}' is a binary file. Only text files (e.g. .md, .txt, .json, .yaml) can be referenced from a .plain file."
+  fields:
+    target: {type: text}
+
+linked-file-no-longer-there:
+  message: "Resource file '{target}' not found."
+  fields:
+    target: {type: text}
+
+base64-data-in-linked-file:
+  message: "Referenced resource '{target}' contains a large base64-encoded blob ({length} characters), such as an embedded image. Inline base64 data is not supported. Remove the data from the resource. If the data should be used by the end software, save the data to a separate file and include the file path in the specification without it being a reference file."
+  fields:
+    target: {type: text}
+    length: {type: number}

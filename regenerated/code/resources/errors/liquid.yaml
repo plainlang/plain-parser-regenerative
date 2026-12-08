@@ -1,0 +1,39 @@
+# Errors of the Liquid in a module, a test plain file or an included template.
+
+undefined-liquid-variable:
+  message: "Undefined liquid variable: {engine_message}"
+  fields:
+    template: {type: text}
+    engine_message: {type: text, from: library}
+
+included-template-not-found:
+  message: "Template not found: {engine_message}"
+  fields:
+    template: {type: text}
+    engine_message: {type: text, from: library}
+
+invalid-liquid:
+  message: "Plain syntax error: Invalid Liquid{where}: {engine_message}"
+  fields:
+    template: {type: text, optional: true}
+    line: {type: number, optional: true, from: library}
+    column: {type: number, optional: true, from: library}
+    engine_message: {type: text, from: library}
+  parts:
+    where: "` at {template}:{line}:{column}` when the engine gives a position and the template has a name, ` at {line}:{column}` when it gives a position and the template has none, ` in {template}` when only the name is known, else empty"
+
+liquid-render-error:
+  message: "Liquid error{where}: {engine_message}"
+  fields:
+    template: {type: text, optional: true}
+    line: {type: number, optional: true, from: library}
+    column: {type: number, optional: true, from: library}
+    engine_message: {type: text, from: library}
+  parts:
+    where: "` at {template}:{line}:{column}` when the engine gives a position and the template has a name, ` at {line}:{column}` when it gives a position and the template has none, ` in {template}` when only the name is known, else empty"
+
+prohibited-character-in-value:
+  message: "'{character}' is not a valid character for variable (value: '{value}')."
+  fields:
+    character: {type: text}
+    value: {type: text}
