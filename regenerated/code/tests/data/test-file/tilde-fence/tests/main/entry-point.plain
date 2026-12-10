@@ -1,0 +1,18 @@
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It prints:
+~~~~
+```
+***acceptance tests***
+~~~
+# not a heading
+~~~~
+Done.
+
+***acceptance tests***

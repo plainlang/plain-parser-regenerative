@@ -1,0 +1,12 @@
+***definitions***
+
+- :Task: is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: names `:Ghost:` in a code span.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.

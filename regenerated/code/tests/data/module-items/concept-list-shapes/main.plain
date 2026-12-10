@@ -1,0 +1,18 @@
+---
+exported_concepts: ":Task:"
+required_concepts:
+  - {":Job:": [x]}
+  - {":Board:": ""}
+---
+***definitions***
+
+- :Task:, :Job:, :Board: are kinds of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.

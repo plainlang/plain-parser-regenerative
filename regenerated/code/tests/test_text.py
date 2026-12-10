@@ -1,104 +1,106 @@
-from pathlib import Path
+"""Unit tests of reading the text of a module: line ends, frontmatter, Liquid, includes and code variables."""
 
-from plain_parser import read_module
+import re
 
-DATA = Path(__file__).parent / "data"
-WELL = (DATA / "well-formed.plain").read_text()
+from conftest import shown
 
-
-def read(text):
-    return read_module("main.plain", text, [])
+MAIN = {"file": "main.plain"}
 
 
-def names(result):
-    return [f.name for f in result.findings]
+def test_crlf_lines_are_counted_once(read):
+    result = read("text/crlf-undefined")
+    assert [shown(f) for f in result.findings] == [("undefined-liquid-variable", {"template": "main"}, MAIN)]
+    assert result.findings[0].line == 9
 
 
-def test_well_formed():
-    r = read(WELL)
-    assert r.findings == [] and r.name == "main" and r.frontmatter == {}
+def test_liquid_engine_error_is_a_render_error(read):
+    result = read("text/render-error")
+    assert [shown(f) for f in result.findings] == [("liquid-render-error", {"template": "main"}, MAIN)]
+    assert result.findings[0].line == 9
+    assert result.text is None
 
 
-def test_line_endings():
-    r = read("a\r\nb\rc\nd")
-    assert r.text.split("\n") == ["a", "b", "c", "d"]
+def test_whitespace_control_trims_around_tags(read):
+    result = read("text/whitespace-control")
+    assert result.findings == []
+    assert result.text.endswith("ABC\n")
 
 
-def test_base64_blob():
-    blob = "A" * 8192
-    r = read(WELL + blob + "\n")
-    assert [(f.name, f.fields, f.about) for f in r.findings] == [
-        ("base64-data-in-plain-file", {"length": 8192}, {"file": "main.plain"})
+def test_line_after_a_comment_is_right(read):
+    result = read("text/line-after-comment")
+    assert [shown(f) for f in result.findings] == [("undefined-liquid-variable", {"template": "main"}, MAIN)]
+    assert result.findings[0].line == 9
+
+
+def test_error_in_nested_template_has_line_of_outer_include(read, tmp_path):
+    result = read("text/nested-include-error")
+    assert len(result.findings) == 1
+    finding = result.findings[0]
+    assert finding.name == "undefined-liquid-variable"
+    assert finding.fields["template"].endswith("inner.plain")
+    assert finding.about == MAIN
+    assert finding.line == 10
+
+
+def test_syntax_error_has_line_and_column(read):
+    result = read("text/syntax-error-position")
+    assert len(result.findings) == 1
+    finding = result.findings[0]
+    assert (finding.name, finding.fields["template"], finding.about) == ("invalid-liquid", "main", MAIN)
+    assert "line" in finding.fields and "column" in finding.fields
+    assert finding.line == 10
+    assert result.text is None
+
+
+def test_placeholders_are_unique_letters_and_digits(read):
+    result = read("text/placeholders")
+    placeholders = [entry["placeholder"] for entry in result.code_variables]
+    assert [entry["name"] for entry in result.code_variables] == ["a", "b", "a"]
+    assert len(set(placeholders)) == 3
+    for placeholder in placeholders:
+        assert re.fullmatch(r"[A-Za-z0-9]+", placeholder)
+        assert result.text.count(placeholder) == 1
+        assert not any(other != placeholder and placeholder in other for other in placeholders)
+
+
+def test_include_with_a_variable_names_it_after_the_template(read):
+    result = read("text/include-with")
+    assert result.findings == []
+    assert result.text.endswith("Item Board\n")
+    assert list(result.included_templates) == ["item.plain"]
+
+
+def test_template_outside_the_template_directories_is_not_found(read):
+    result = read("text/include-path-out")
+    assert [shown(f) for f in result.findings] == [
+        ("included-template-not-found", {"template": "../outside.plain"}, MAIN)
     ]
-    r = read(WELL + "data:image/png;base64," + blob + "==\n" + blob + "\n")
-    assert [f.fields["length"] for f in r.findings] == [8192 + 22 + 2, 8192]
-    assert read(WELL + "A" * 8191).findings == []
 
 
-def fm(body):
-    return read("---\n" + body + "\n---\n" + WELL)
-
-
-def test_scalars_are_text():
-    r = fm("plain: 0.4\ndescription: yes\nn: !!int 5")
-    assert r.frontmatter == {"plain": "0.4", "description": "yes", "n": "5"}
-    assert r.findings == []
-
-
-def test_delimiters():
-    assert read("----\na: 1\n---\n" + WELL).frontmatter == {}
-    assert read("\n\n---  \na: 1\n--- \t\n" + WELL).frontmatter == {"a": "1"}
-    assert read("---\na: 1\n" + WELL).frontmatter == {}
-    assert read("---\n---\n" + WELL).frontmatter == {}
-
-
-def test_bad_yaml():
-    r = fm("a: [1\nb: 2")
-    assert names(r) == ["frontmatter-not-yaml"] and r.frontmatter is None
-    assert "yaml_error" in r.findings[0].fields
-    assert names(fm("a: 1\na: 2")) == ["frontmatter-not-yaml"]
-
-
-def test_not_mapping():
-    for body in ("- a", "just text"):
-        r = fm(body)
-        assert names(r) == ["frontmatter-not-mapping"] and r.frontmatter is None
-
-
-def test_tree_empty_section():
-    r = read("***implementation reqs***\n")
-    assert r.tree == {"implementation reqs": []}
-
-
-def test_tree_no_text_no_tree():
-    assert read("{{ nope }}").tree is None
-
-
-def test_tree_well_formed():
-    r = read(WELL)
-    assert r.tree == {
-        "implementation reqs": [
-            {"markdown": "- :Implementation: is built from this module alone."}
-        ],
-        "functional specs": [
-            {
-                "id": "entry-point",
-                "markdown": ":Implementation: has an entry point.",
-                "linked_resources": [],
-                "conformance_tests": [],
-                "acceptance_tests": [],
-            }
-        ],
+def test_frontmatter_nested_values_are_text(read):
+    result = read("text/frontmatter-nested")
+    assert result.findings == []
+    assert result.frontmatter == {
+        "description": "A module.",
+        "import": ["a", "b/c"],
+        "meta": {"key": "value"},
+        "flag": "true",
     }
+    assert result.text.startswith("\n" * 9 + "***implementation reqs***")
 
 
-def test_item_text_nested_comment_and_code_variable():
-    r = read(
-        "{% assign v = 'q' %}***definitions***\n\n- :A: x\n  - nested {{ v | code_variable }}\n"
-        "  > a comment\n"
-    )
-    (item,) = r.tree["definitions"]
-    assert item["markdown"].startswith("- :A: x\n")
-    assert "comment" not in item["markdown"]
-    assert "nested {{ v }}" in item["markdown"]
-    assert item["code_variables"] == [{"name": "v", "value": "q"}]
+def test_unclosed_frontmatter_is_no_frontmatter(read):
+    result = read("text/frontmatter-unclosed")
+    assert result.frontmatter == {}
+    assert result.text.startswith("---\ndescription: A module.\n")
+
+
+def test_raw_text_is_not_checked_and_keeps_its_lines(read):
+    result = read("text/raw-block")
+    assert [shown(f) for f in result.findings] == [("undefined-liquid-variable", {"template": "main"}, MAIN)]
+    assert result.findings[0].line == 12
+
+
+def test_each_base64_blob_is_one_finding(read):
+    result = read("text/two-blobs")
+    assert sorted(f.fields["length"] for f in result.findings if f.name == "base64-data-in-plain-file") == [8200, 9000]

@@ -1,141 +1,92 @@
-# conformance tests of chain:import-checks
-# acceptance tests of chain:import-checks
-from plain_parser import read_project
+"""Conformance tests of the functionality import-checks."""
 
-WF = """***implementation reqs***
-
-- :Implementation: is built from this module alone.
-
-***functional specs***
-
-# entry-point
-:Implementation: has an entry point.
-"""
+ENTRY = "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n"
+ALONE = "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
 
 
-def _run(tmp_path, files):
-    for name, data in files.items():
-        (tmp_path / name).write_text(data)
-    return read_project(str(tmp_path / "main.plain"), [str(tmp_path)], [], False, False)
-
-
-def _check(res, expected):
-    got = sorted(((f.name, f.fields, f.about) for f in res.findings), key=repr)
-    got = [
-        (n, {k: v for k, v in fl.items() if k != "engine_message"}, a)
-        for n, fl, a in got
-    ]
-    exp = sorted(expected, key=repr)
-    assert got == exp, f"expected {exp}, got {got}"
-
-
-# conformance scenario circular-import of chain:import-checks
-def test_circular_import(tmp_path):
-    res = _run(
-        tmp_path,
+def test_circular_import(scenario):
+    scenario.write_all(
         {
-            "main.plain": "---\nimport:\n  - first\n---\n" + WF,
+            "main.plain": "---\nimport:\n  - first\n---\n" + ALONE + ENTRY,
             "first.plain": "---\nimport:\n  - second\n---\n***implementation reqs***\n\n- :Implementation: follows the first rule.\n",
-            "second.plain": "---\nimport:\n  - first\n---\n***implementation reqs***\n\n- :Implementation: follows the second rule.\n\nStray paragraph.\n",
-        },
+            "second.plain": "---\nimport:\n  - first\n---\n***implementation reqs***\n\n"
+            "- :Implementation: follows the second rule.\n\nStray paragraph.\n",
+        }
     )
-    _check(
-        res,
+    result = scenario.project("main.plain")
+    scenario.check_findings(
+        result,
         [
-            (
-                "text-outside-functional-specs",
-                {"raw": "Stray paragraph."},
-                {"file": "second.plain", "section": "implementation reqs"},
+            scenario.finding(
+                "text-outside-functional-specs", {"raw": "Stray paragraph."}, file="second.plain", section="implementation reqs"
             ),
-            ("circular-import", {"module": "second"}, {"file": "first.plain"}),
-            ("circular-import", {"module": "first"}, {"file": "second.plain"}),
+            scenario.finding("circular-import", {"module": "second"}, file="first.plain"),
+            scenario.finding("circular-import", {"module": "first"}, file="second.plain"),
         ],
     )
 
 
-# conformance scenario importer-on-its-own-path of chain:import-checks
-def test_importer_on_its_own_path(tmp_path):
-    res = _run(
-        tmp_path,
+def test_importer_on_its_own_path(scenario):
+    scenario.write_all(
         {
-            "main.plain": "---\nimport:\n  - mid\n---\n" + WF,
+            "main.plain": "---\nimport:\n  - mid\n---\n" + ALONE + ENTRY,
             "mid.plain": "---\nimport:\n  - main\n---\n***implementation reqs***\n\n- :Implementation: follows the mid rule.\n",
-        },
+        }
     )
-    _check(
-        res,
+    result = scenario.project("main.plain")
+    scenario.check_findings(
+        result,
         [
-            ("circular-import", {"module": "mid"}, {"file": "main.plain"}),
-            ("circular-import", {"module": "main"}, {"file": "mid.plain"}),
-            (
-                "imported-module-with-functional-specs",
-                {"module": "main"},
-                {"file": "mid.plain"},
-            ),
+            scenario.finding("circular-import", {"module": "mid"}, file="main.plain"),
+            scenario.finding("circular-import", {"module": "main"}, file="mid.plain"),
+            scenario.finding("imported-module-with-functional-specs", {"module": "main"}, file="mid.plain"),
         ],
     )
 
 
-# conformance scenario imported-functional-specs of chain:import-checks
-def test_imported_functional_specs(tmp_path):
-    res = _run(
-        tmp_path,
+def test_imported_functional_specs(scenario):
+    scenario.write_all(
         {
-            "main.plain": "---\nimport:\n  - shared\n  - [x]\n---\n" + WF,
-            "shared.plain": "***implementation reqs***\n\n- :Implementation: follows the shared rule.\n\n***functional specs***\n\n# shared-step\n:Implementation: does the shared step.\n",
-        },
+            "main.plain": "---\nimport:\n  - shared\n  - [x]\n---\n" + ALONE + ENTRY,
+            "shared.plain": "***implementation reqs***\n\n- :Implementation: follows the shared rule.\n\n"
+            "***functional specs***\n\n# shared-step\n:Implementation: does the shared step.\n",
+        }
     )
-    _check(
-        res,
+    result = scenario.project("main.plain")
+    scenario.check_findings(
+        result,
         [
-            (
-                "import-or-requires-item-not-module-name",
-                {"directive": "import"},
-                {"file": "main.plain"},
-            ),
-            (
-                "imported-module-with-functional-specs",
-                {"module": "shared"},
-                {"file": "main.plain"},
-            ),
+            scenario.finding("import-or-requires-item-not-module-name", {"directive": "import"}),
+            scenario.finding("imported-module-with-functional-specs", {"module": "shared"}),
         ],
     )
 
 
-# conformance scenario own-liquid-and-missing-import of chain:import-checks
-def test_own_liquid_and_missing_import(tmp_path):
-    res = _run(
-        tmp_path,
-        {
-            "main.plain": "---\nimport:\n  - missing\n---\n"
-            + WF.replace("entry point.", "entry point. It is named {{ name }}.")
-        },
+def test_own_liquid_and_missing_import(scenario):
+    scenario.write(
+        "main.plain",
+        "---\nimport:\n  - missing\n---\n" + ALONE
+        + "***functional specs***\n\n# entry-point\n:Implementation: has an entry point. It is named {{ name }}.\n",
     )
-    _check(
-        res,
+    result = scenario.project("main.plain")
+    scenario.check_findings(
+        result,
         [
-            ("undefined-liquid-variable", {"template": "main"}, {"file": "main.plain"}),
-            ("module-not-found", {"module": "missing"}, {"file": "main.plain"}),
+            scenario.finding("undefined-liquid-variable", {"template": "main"}),
+            scenario.finding("module-not-found", {"module": "missing"}),
         ],
     )
 
 
-# acceptance scenario imported-empty-functional-specs of chain:import-checks
-def test_imported_empty_functional_specs(tmp_path):
-    res = _run(
-        tmp_path,
+def test_imported_empty_functional_specs(scenario):
+    scenario.write_all(
         {
-            "main.plain": "---\nimport:\n  - shared\n---\n" + WF,
+            "main.plain": "---\nimport:\n  - shared\n---\n" + ALONE + ENTRY,
             "shared.plain": "***implementation reqs***\n\n- :Implementation: follows the shared rule.\n\n***functional specs***\n",
-        },
+        }
     )
-    _check(
-        res,
-        [
-            (
-                "functional-specs-without-functionality",
-                {},
-                {"file": "shared.plain", "section": "functional specs"},
-            )
-        ],
+    result = scenario.project("main.plain")
+    scenario.check_findings(
+        result,
+        [scenario.finding("functional-specs-without-functionality", file="shared.plain", section="functional specs")],
     )

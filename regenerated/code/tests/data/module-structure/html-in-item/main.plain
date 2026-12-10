@@ -1,0 +1,12 @@
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+  <div>
+  # not a heading
+  </div>
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.

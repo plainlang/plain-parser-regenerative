@@ -1,150 +1,87 @@
-# conformance tests of project:test-file-binding
-from plain_parser import read_project
+"""Conformance tests of the functionality test-file-binding."""
 
-WF = """***implementation reqs***
-
-- :Implementation: is built from this module alone.
-
-***functional specs***
-
-# entry-point
-:Implementation: has an entry point.
-"""
+TEST_FILE = (
+    "---\nmodule: main\nfunc_id: entry-point\n---\n\n***conformance tests***\n\n# runs\nIt runs.\n\n***acceptance tests***\n"
+)
 
 
-def _run(tmp_path, files):
-    for name, text in files.items():
-        p = tmp_path / name
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text)
-    return read_project(
-        str(tmp_path / "main.plain"), [str(tmp_path)], [str(tmp_path / "tests")], False, False
+def test_binds_to_required_module(scenario):
+    scenario.write_all(
+        {
+            "main.plain": "---\nrequires:\n  - lib/base\n---\n"
+            "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
+            "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n",
+            "lib/base.plain": "***implementation reqs***\n\n- :Implementation: follows the base rule.\n\n"
+            "***functional specs***\n\n# base-step\n:Implementation: does the base step.\n",
+            "tests/base/base-step.plain": "---\nmodule: lib/base\nfunc_id: base-step\n---\n\n"
+            "***conformance tests***\n\n# runs\nIt runs.\n\n***acceptance tests***\n",
+        }
+    )
+    result = scenario.project("main.plain", tests=["tests"])
+    scenario.check_result(
+        result,
+        {
+            "modules": [
+                {
+                    "name": "lib/base",
+                    "tree": {"functional specs": [{"id": "base-step", "conformance_tests": [{"id": "runs", "text": "It runs."}]}]},
+                },
+                {"name": "main"},
+            ],
+            "test files": [{"name": "tests/base/base-step.plain", "module": "lib/base", "func_id": "base-step"}],
+            "resources": {},
+            "findings": [],
+        },
     )
 
 
-def _f(res):
-    return sorted(
-        ((f.name, f.fields, f.about) for f in res.findings), key=repr
+def test_other_module_passed_over(scenario):
+    scenario.write("main.plain", scenario.WELL_FORMED)
+    scenario.write("tests/other/step.plain", "---\nmodule: other\nfunc_id: step\n---\nNot read {% if %}.\n")
+    result = scenario.project("main.plain", tests=["tests"])
+    scenario.check_result(
+        result, {"modules": [{"name": "main"}], "test files": [], "resources": {}, "findings": []}
     )
 
 
-# conformance scenario binds-to-required-module of project:test-file-binding
-def test_binds_to_required_module(tmp_path):
-    res = _run(tmp_path, {
-        "main.plain": "---\nrequires:\n  - lib/base\n---\n" + WF,
-        "lib/base.plain": """***implementation reqs***
-
-- :Implementation: follows the base rule.
-
-***functional specs***
-
-# base-step
-:Implementation: does the base step.
-""",
-        "tests/base/base-step.plain": """---
-module: lib/base
-func_id: base-step
----
-
-***conformance tests***
-
-# runs
-It runs.
-
-***acceptance tests***
-""",
-    })
-    assert _f(res) == [], res.findings
-    assert [m["name"] for m in res.modules] == ["lib/base", "main"], res.modules
-    fs = res.modules[0]["tree"]["functional specs"]
-    assert len(fs) == 1 and fs[0]["id"] == "base-step", fs
-    assert [(s["id"], s["text"]) for s in fs[0]["conformance_tests"]] == [("runs", "It runs.")], fs
-    assert res.test_files == [
-        {"name": "tests/base/base-step.plain", "module": "lib/base", "func_id": "base-step"}
-    ], res.test_files
-    assert res.resources == {}, res.resources
+def test_other_module_extra_key(scenario):
+    scenario.write("main.plain", scenario.WELL_FORMED)
+    scenario.write("tests/other/step.plain", "---\nmodule: other\nfunc_id: step\nowner: someone\n---\nNot read.\n")
+    result = scenario.project("main.plain", tests=["tests"])
+    scenario.check_findings(
+        result,
+        [scenario.finding("test-file-unknown-frontmatter-key", {"key": "owner"}, file="tests/other/step.plain")],
+    )
 
 
-# conformance scenario other-module-passed-over of project:test-file-binding
-def test_other_module_passed_over(tmp_path):
-    res = _run(tmp_path, {
-        "main.plain": WF,
-        "tests/other/step.plain": "---\nmodule: other\nfunc_id: step\n---\nNot read {% if %}.\n",
-    })
-    assert _f(res) == [], res.findings
-    assert [m["name"] for m in res.modules] == ["main"], res.modules
-    assert res.test_files == [], res.test_files
-    assert res.resources == {}, res.resources
+def test_func_id_not_string(scenario):
+    scenario.write("main.plain", scenario.WELL_FORMED)
+    scenario.write("tests/main/entry-point.plain", TEST_FILE.replace("func_id: entry-point", "func_id: 5"))
+    result = scenario.project("main.plain", tests=["tests"])
+    scenario.check_findings(
+        result,
+        [
+            scenario.finding(
+                "test-file-for-missing-functionality",
+                {"file": "tests/main/entry-point.plain", "module": "main", "func_id": "5"},
+                file="tests/main/entry-point.plain",
+            )
+        ],
+    )
 
 
-# conformance scenario other-module-extra-key of project:test-file-binding
-def test_other_module_extra_key(tmp_path):
-    res = _run(tmp_path, {
-        "main.plain": WF,
-        "tests/other/step.plain": "---\nmodule: other\nfunc_id: step\nowner: someone\n---\nNot read.\n",
-    })
-    assert _f(res) == [
-        ("test-file-unknown-frontmatter-key", {"key": "owner"}, {"file": "tests/other/step.plain"})
-    ], res.findings
-
-
-# conformance scenario func-id-not-string of project:test-file-binding
-def test_func_id_not_string(tmp_path):
-    res = _run(tmp_path, {
-        "main.plain": WF,
-        "tests/main/entry-point.plain": """---
-module: main
-func_id: 5
----
-
-***conformance tests***
-
-# runs
-It runs.
-
-***acceptance tests***
-""",
-    })
-    assert _f(res) == [
-        (
-            "test-file-for-missing-functionality",
-            {"file": "tests/main/entry-point.plain", "module": "main", "func_id": "5"},
-            {"file": "tests/main/entry-point.plain"},
-        )
-    ], res.findings
-
-
-# acceptance scenario no-tree-no-binding of project:test-file-binding
-def test_no_tree_no_binding(tmp_path):
-    res = _run(tmp_path, {
-        "main.plain": """***implementation reqs***
-
-- :Implementation: is built from this module alone.
-
-Stray paragraph.
-
-***functional specs***
-
-# entry-point
-:Implementation: has an entry point.
-""",
-        "tests/t.plain": """---
-module: main
-func_id: nope
----
-
-***conformance tests***
-
-# runs
-It runs each :Task:.
-
-***acceptance tests***
-""",
-    })
-    assert _f(res) == [
-        (
-            "text-outside-functional-specs",
-            {"raw": "Stray paragraph."},
-            {"file": "main.plain", "section": "implementation reqs"},
-        )
-    ], res.findings
+def test_no_tree_no_binding(scenario):
+    scenario.write(
+        "main.plain",
+        "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\nStray paragraph.\n\n"
+        "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n",
+    )
+    scenario.write(
+        "tests/t.plain",
+        "---\nmodule: main\nfunc_id: nope\n---\n\n***conformance tests***\n\n# runs\nIt runs each <Task>.\n\n***acceptance tests***\n",
+    )
+    result = scenario.project("main.plain", tests=["tests"])
+    scenario.check_findings(
+        result,
+        [scenario.finding("text-outside-functional-specs", {"raw": "Stray paragraph."}, section="implementation reqs")],
+    )

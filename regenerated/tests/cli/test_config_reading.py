@@ -1,74 +1,53 @@
-# conformance tests of cli:config-reading
-import json
-import subprocess
-import sys
+"""Conformance tests of the functionality config-reading."""
 
-WF = """***implementation reqs***
-
-- :Implementation: is built from this module alone.
-
-***functional specs***
-
-# entry-point
-:Implementation: has an entry point.
-"""
-MAIN_REQ = "---\nrequires:\n  - base\n---\n" + WF
-BASE = """***implementation reqs***
-
-- :Implementation: follows the base rule.
-
-***functional specs***
-
-# base-step
-:Implementation: does the base step.
-"""
-
-CODE = "import sys; from plain_parser.cli import main; sys.exit(main(sys.argv[1:]))"
+WITH_BASE = "---\nrequires:\n  - base\n---\n"
+BASE = (
+    "***implementation reqs***\n\n- :Implementation: follows the base rule.\n\n"
+    "***functional specs***\n\n# base-step\n:Implementation: does the base step.\n"
+)
 
 
-def run(cwd, *args):
-    p = subprocess.run([sys.executable, "-c", CODE, *args], cwd=cwd, capture_output=True)
-    return p.returncode, p.stdout.decode(), p.stderr.decode()
+def test_other_keys_ignored(scenario):
+    scenario.write_all(
+        {
+            "proj/main.plain": WITH_BASE + scenario.WELL_FORMED,
+            "lib/base.plain": BASE,
+            "proj/config.yaml": "template_dir: ../lib\nbuild-folder: out\n",
+        }
+    )
+    run = scenario.run("parse", "proj/main.plain")
+    assert (run.code, run.err) == (0, "")
+    assert run.names() == ["base", "main"]
 
 
-def put(root, rel, text):
-    f = root / rel
-    f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(text)
+def test_empty_config(scenario):
+    scenario.write_all({"main.plain": scenario.WELL_FORMED, "config.yaml": ""})
+    run = scenario.run("parse", "main.plain")
+    assert (run.code, run.err) == (0, "")
+    assert run.document()["format_version"] == 3
 
 
-def check_two_modules(tmp_path, config):
-    put(tmp_path, "proj/main.plain", MAIN_REQ)
-    put(tmp_path, "lib/base.plain", BASE)
-    put(tmp_path, "proj/config.yaml", config)
-    code, out, err = run(tmp_path, "parse", "proj/main.plain")
-    assert code == 0, (code, out, err)
-    assert err == "", err
-    doc = json.loads(out)
-    assert sorted(m["module"] for m in doc["modules"]) == ["base", "main"], out
+def test_underscore_spelling_wins(scenario):
+    scenario.write_all(
+        {
+            "proj/main.plain": WITH_BASE + scenario.WELL_FORMED,
+            "lib/base.plain": BASE,
+            "proj/config.yaml": "template_dir: ../lib\ntemplate-dir: ../nowhere\n",
+        }
+    )
+    run = scenario.run("parse", "proj/main.plain")
+    assert (run.code, run.err) == (0, "")
+    assert run.names() == ["base", "main"]
 
 
-# conformance scenario other-keys-ignored of cli:config-reading
-def test_other_keys_ignored(tmp_path):
-    check_two_modules(tmp_path, "template_dir: ../lib\nbuild-folder: out\n")
-
-
-# conformance scenario empty-config of cli:config-reading
-def test_empty_config(tmp_path):
-    put(tmp_path, "main.plain", WF)
-    put(tmp_path, "config.yaml", "")
-    code, out, err = run(tmp_path, "parse", "main.plain")
-    assert code == 0, (code, out, err)
-    assert err == "", err
-    doc = json.loads(out)
-    assert [m["module"] for m in doc["modules"]] == ["main"], out
-
-
-# conformance scenario underscore-spelling-wins of cli:config-reading
-def test_underscore_spelling_wins(tmp_path):
-    check_two_modules(tmp_path, "template_dir: ../lib\ntemplate-dir: ../nowhere\n")
-
-
-# conformance scenario absent-underscore-value-reads-hyphen of cli:config-reading
-def test_absent_underscore_value_reads_hyphen(tmp_path):
-    check_two_modules(tmp_path, 'template_dir: ""\ntemplate-dir: ../lib\n')
+def test_absent_underscore_value_reads_hyphen(scenario):
+    scenario.write_all(
+        {
+            "proj/main.plain": WITH_BASE + scenario.WELL_FORMED,
+            "lib/base.plain": BASE,
+            "proj/config.yaml": 'template_dir: ""\ntemplate-dir: ../lib\n',
+        }
+    )
+    run = scenario.run("parse", "proj/main.plain")
+    assert (run.code, run.err) == (0, "")
+    assert run.names() == ["base", "main"]

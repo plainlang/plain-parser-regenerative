@@ -1,170 +1,85 @@
-from plain_parser import read_test_file
+"""Unit tests of reading a test plain file: header, sections, scenarios, fences, comments and links."""
 
-HEAD = "---\nmodule: m\nfunc_id: f\n---\n"
-P = "tests/main/entry-point.plain"
+from conftest import shown
 
-
-def run(text, tail="\n***conformance tests***\n***acceptance tests***\n"):
-    r = read_test_file(P, text + tail, [])
-    return r, [(f.name, f.fields, f.about) for f in r.findings]
+FILE = {"file": "tests/main/entry-point.plain"}
 
 
-def test_valid_header_text_values_stripped():
-    r, f = run("---\nmodule:   main \nfunc_id: 5\n---\n")
-    assert f == [] and (r.module, r.func_id) == ("main", "5")
-
-
-def test_not_yaml_and_duplicate_key():
-    for t in ("---\na: [1\n---\n", "---\nmodule: a\nmodule: b\nfunc_id: c\n---\n"):
-        r, f = run(t)
-        assert [x[0] for x in f] == ["test-file-frontmatter-not-yaml"]
-        assert f[0][2] == {"file": P} and r.module is None
-
-
-def test_missing_keys_or_frontmatter():
-    for t in ("", "---\nmodule: a\n---\n", "---\n- a\n---\n", "> no front\n"):
-        _, f = run(t)
-        assert [x[0] for x in f] == ["test-file-without-module-and-func-id"]
-
-
-def test_empty_and_unknown_keys():
-    r, f = run("---\nmodule: '  '\nfunc_id: [a]\nx: 1\ny: 2\n---\n")
-    assert [(n, d) for n, d, _ in f] == [
-        ("test-file-empty-frontmatter-key", {"key": "module"}),
-        ("test-file-empty-frontmatter-key", {"key": "func_id"}),
-        ("test-file-unknown-frontmatter-key", {"key": "x"}),
-        ("test-file-unknown-frontmatter-key", {"key": "y"}),
+def test_crlf_lines_are_counted_once(read_test):
+    result = read_test("test-file/crlf")
+    assert [shown(f) for f in result.findings] == [
+        ("unknown-test-file-section", {"raw": "***edge***"}, {**FILE, "section": "acceptance tests"})
     ]
-    assert r.module is None and r.func_id is None
+    assert result.findings[0].line == 13
+    assert result.conformance_tests is None and result.acceptance_tests is None
 
 
-H = "---\nmodule: a\nfunc_id: b\n---\n"
+def test_a_link_never_gives_a_finding_and_an_image_is_not_recorded(read_test):
+    result = read_test("test-file/bad-link-no-finding")
+    assert result.findings == []
+    assert result.conformance_tests[0]["linked_resources"] == [
+        {"text": "x", "target": "https://a.b/c.plain"},
+        {"text": "", "target": "./d.md"},
+    ]
+    assert result.conformance_tests[0]["text"] == "See `[resource]x`, `[resource]` and ![i](i.png)."
 
 
-def names(body):
-    r, f = run(H + body, '')
-    return r, [(n, d, a) for n, d, a in f]
+def test_a_longer_fence_holds_a_shorter_one_and_section_lines(read_test):
+    result = read_test("test-file/tilde-fence")
+    assert result.findings == []
+    text = result.conformance_tests[0]["text"]
+    assert text.startswith("It prints:\n~~~~\n```\n***acceptance tests***\n~~~\n# not a heading\n~~~~") and text.endswith("Done.")
+    assert result.acceptance_tests == []
 
 
-def test_sections_ok_and_scenarios():
-    r, f = names("***conformance tests***\n# one  \ntext\n# two\nmore\n***acceptance tests***  \n")
-    assert f == []
-    assert [s["id"] for s in r.conformance_tests] == ["one", "two"]
-    assert r.conformance_tests[0]["text"] == "text"
-    assert r.acceptance_tests == []
+def test_indented_comment_lines_are_left_out(read_test):
+    result = read_test("test-file/indented-comment")
+    assert result.findings == []
+    assert result.conformance_tests[0]["text"] == "It runs.\n\nIt exits."
 
 
-def test_missing_and_order():
-    r, f = names("***acceptance tests***\n")
-    assert [x[0] for x in f] == ["test-file-sections-out-of-order", "missing-test-file-section"] or [x[0] for x in f] == ["test-file-sections-out-of-order"]
-    assert r.conformance_tests is None
-    _, f = names("")
-    assert [(n, d) for n, d, _ in f] == [
-        ("missing-test-file-section", {"heading": "conformance tests"}),
-        ("missing-test-file-section", {"heading": "acceptance tests"}),
+def test_a_hash_without_a_space_is_a_text_line(read_test):
+    result = read_test("test-file/hash-without-space")
+    assert [shown(f) for f in result.findings] == [
+        (
+            "content-before-first-scenario",
+            {"heading": "conformance tests", "raw": "#runs"},
+            {**FILE, "section": "conformance tests"},
+        )
     ]
 
 
-def test_unknown_duplicate():
-    _, f = names("***x***\n***conformance tests***\n***conformance tests***\n")
-    assert [n for n, _, _ in f] == ["unknown-test-file-section", "duplicate-test-file-section"]
-    assert f[1][2] == {"file": P, "section": "conformance tests"}
+def test_a_file_of_its_frontmatter_alone_lacks_both_sections_and_has_none(read_test):
+    result = read_test("test-file/empty-body")
+    assert sorted(f.fields["heading"] for f in result.findings) == ["acceptance tests", "conformance tests"]
+    assert (result.module, result.func_id) == ("main", "entry-point")
+    assert result.conformance_tests is None
 
 
-def test_open_fence_suppresses_missing():
-    _, f = names("***conformance tests***\n# a\n```\nx\n")
-    assert [n for n, _, _ in f] == ["scenario-code-block-not-closed"]
+def test_code_variables_of_each_scenario_are_in_the_order_rendered(read_test):
+    result = read_test("test-file/two-scenarios-code-variables")
+    first, second = result.conformance_tests
+    assert first["code_variables"] == [{"name": "a", "value": "one"}]
+    assert second["code_variables"] == [{"name": "b", "value": "two"}, {"name": "a", "value": "one"}]
+    assert second["text"] == "Use {{ b }} and {{ a }}."
 
 
-def test_scenario_headings():
-    _, f = names("***conformance tests***\nfoo\n## h\n# Bad\n#\n# ok\nt\n# ok\nt\n***acceptance tests***\n")
-    assert [(n, d) for n, d, _ in f] == [
-        ("content-before-first-scenario", {"heading": "conformance tests", "raw": "foo"}),
-        ("invalid-scenario-id", {"raw": "Bad"}),
-        ("invalid-scenario-id", {"raw": ""}),
-        ("duplicate-scenario-id", {"scenario_id": "ok"}),
-        ("scenario-without-text", {"scenario_id": "Bad"}),
-        ("scenario-without-text", {"scenario_id": ""}),
+def test_a_section_line_with_spaces_after_it_met_twice_is_a_duplicate(read_test):
+    result = read_test("test-file/duplicate-section-trailing")
+    assert [shown(f) for f in result.findings] == [
+        ("duplicate-test-file-section", {"heading": "acceptance tests"}, {**FILE, "section": "acceptance tests"})
     ]
-    assert f[3][2]["scenario_id"] == "ok"
+    assert result.findings[0].line == 13
 
 
-def test_preamble():
-    _, f = names("\n> c\n# first\ntext\nmore\n***conformance tests***\n***acceptance tests***\n")
-    assert [(n, d) for n, d, _ in f] == [
-        ("scenario-before-first-section", {"scenario_id": "first"}),
-    ]
+def test_an_empty_key_leaves_that_value_absent_and_the_scenarios_read(read_test):
+    result = read_test("test-file/empty-func-id-only")
+    assert (result.module, result.func_id) == ("main", None)
+    assert [shown(f) for f in result.findings] == [("test-file-empty-frontmatter-key", {"key": "func_id"}, FILE)]
+    assert result.conformance_tests == [] and result.acceptance_tests == []
 
 
-def test_liquid_writes_scenarios_and_raw():
-    body = (
-        "***conformance tests***\n{% assign n = 'a-b' %}\n# {{ n }}\n"
-        "{% raw %}{{ x }}{% endraw %}\n***acceptance tests***\n"
-    )
-    r = read_test_file("t/x.plain", HEAD + body, [])
-    assert r.findings == []
-    assert r.conformance_tests[0]["id"] == "a-b"
-    assert r.conformance_tests[0]["text"] == "{{ x }}"
-
-
-def test_liquid_fault_no_body_check_and_frontmatter_reported():
-    text = "---\nmodule: [\n---\n***bogus***\n{{ nope }}\n"
-    r = read_test_file("t/x.plain", text, [])
-    names = [f.name for f in r.findings]
-    assert names == ["test-file-frontmatter-not-yaml", "undefined-liquid-variable"]
-    assert r.findings[1].fields["template"] == "t/x.plain"
-    assert r.conformance_tests is None
-
-
-def test_liquid_line_of_structure_finding():
-    r = read_test_file("t/x.plain", HEAD + "{% if false %}\nx\n{% endif %}\n***conformance tests***\n# A\n", [])
-    f = [f for f in r.findings if f.name == "invalid-scenario-id"][0]
-    assert f.line == 9
-
-
-def test_scenario_text_markdown_and_comments():
-    r, f = names("***conformance tests***\n# one\n> note\n\n* a\n* b\n***acceptance tests***\n")
-    assert f == []
-    assert r.conformance_tests[0]["text"] == "* a\n* b"
-
-
-def test_scenario_without_text():
-    r, f = names("***conformance tests***\n# one\n> c\n***acceptance tests***\n")
-    assert ("scenario-without-text", {"scenario_id": "one"}) in [(n, d) for n, d, _ in f]
-    assert r.conformance_tests is None
-
-
-def test_scenario_fence_and_open_fence():
-    r, f = names("***conformance tests***\n# one\n```\n# x\n***acceptance tests***\n> c\n```\n***acceptance tests***\n")
-    assert f == []
-    assert "# x" in r.conformance_tests[0]["text"]
-    r, f = names("***conformance tests***\n# one\n```\nx\n")
-    assert [(n, d) for n, d, _ in f] == [("scenario-code-block-not-closed", {"scenario_id": "one"})]
-
-
-def test_comment_rule():
-    ok = "***conformance tests***\n# one\nx\n> c\n- item\n> d\n# two\ny\n***acceptance tests***\n"
-    assert names(ok)[1] == []
-    r, f = names("***conformance tests***\n# one\n> c\n## Sub\ntext\n***acceptance tests***\n")
-    assert [n for n, _, _ in f] == ["test-file-line-joined-to-comment"]
-    r, f = names("***conformance tests***\n# one\nx\n> c\n***acceptance tests***\n")
-    assert [n for n, _, _ in f] == ["test-file-line-joined-to-comment"]
-    r, f = names("***conformance tests***\n# one\nx\n> c\n***\n***acceptance tests***\n")
-    assert [n for n, _, _ in f] == ["unknown-test-file-section"]
-
-
-def test_scenario_link_recording():
-    src = (
-        "---\nmodule: main\nfunc_id: entry-point\n---\n\n***conformance tests***\n\n# runs\n"
-        "See [a *b*](x.md), [r][1], ![i](i.png) <http://h.io> `[c](c.md)`.\n"
-        "> [k](k.md)\n\n[1]: y.md\n\n***acceptance tests***\n"
-    )
-    r = read_test_file("tests/main/entry-point.plain", src, [])
-    assert r.findings == []
-    sc = r.conformance_tests[0]
-    assert sc["linked_resources"] == [
-        {"text": "a b", "target": "x.md"},
-        {"text": "r", "target": "y.md"},
-    ]
-    assert "`[resource]a b`" in sc["text"]
-    assert "[k]" not in sc["text"]
+def test_a_comment_inside_a_list_item_of_a_scenario_is_left_out(read_test):
+    result = read_test("test-file/list-and-quote-scenario")
+    assert result.findings == []
+    assert result.conformance_tests[0]["text"] == "- one\n- two"

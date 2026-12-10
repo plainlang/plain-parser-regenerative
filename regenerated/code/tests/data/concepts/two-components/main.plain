@@ -1,0 +1,20 @@
+***definitions***
+
+- :A: uses :B:.
+
+- :B: uses :A:.
+
+- :C: uses :D:.
+
+- :D: uses :C: and :E:.
+
+- :E: is a leaf.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.

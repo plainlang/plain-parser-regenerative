@@ -1,81 +1,94 @@
-# conformance tests of concepts:received-use
-from plain_parser import read_project
+"""Conformance tests of the functionality received-use."""
 
-MAIN = (
-    "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
-    "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n"
-)
+ALONE = "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
+ENTRY = "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n"
 
 
-def tail(who):
+def module(rule, step, definitions, exports=(), requires=()):
+    front = ""
+    if exports or requires:
+        front = "---\n"
+        if requires:
+            front += "requires:\n" + "".join(f"  - {name}\n" for name in requires)
+        if exports:
+            front += "exported_concepts:\n" + "".join(f'  - "{name}"\n' for name in exports)
+        front += "---\n"
     return (
-        f"***implementation reqs***\n\n- :Implementation: follows the {who} rule.\n\n"
-        f"***functional specs***\n\n# {who}-step\n:Implementation: does the {who} step.\n"
+        front
+        + "***definitions***\n\n"
+        + "".join(f"- {line}\n\n" for line in definitions)
+        + f"***implementation reqs***\n\n- :Implementation: follows the {rule} rule.\n\n"
+        + f"***functional specs***\n\n# {step}-step\n:Implementation: does the {step} step.\n"
     )
 
 
-def exp(names):
-    return "exported_concepts:\n" + "".join(f'  - ":{n}:"\n' for n in names)
+def test_home_of_used_concept_required(scenario):
+    scenario.write_all(
+        {
+            "main.plain": "---\nrequires:\n  - root\n  - middle\n---\n" + ALONE + ENTRY,
+            "middle.plain": module("middle", "middle", ["<Beta> is made of <Alpha>."], ["<Beta>"], ["root"]),
+            "root.plain": module("root", "root", ["<Alpha> is the first letter."], ["<Alpha>"]),
+        }
+    )
+    result = scenario.project("main.plain")
+    scenario.check_result(
+        result,
+        {
+            "modules": [
+                {"name": "root"},
+                {"name": "middle"},
+                {
+                    "name": "main",
+                    "tree": {
+                        "definitions": [
+                            {"markdown": "- <Alpha> is the first letter."},
+                            {"markdown": "- <Beta> is made of <Alpha>."},
+                        ]
+                    },
+                },
+            ],
+            "findings": [],
+        },
+    )
 
 
-def run(tmp_path, files):
-    for n, t in files.items():
-        (tmp_path / n).write_text(t)
-    return read_project(str(tmp_path / "main.plain"), [str(tmp_path)], [], False, False)
+def test_home_of_used_concept_not_required(scenario):
+    scenario.write_all(
+        {
+            "main.plain": "---\nrequires:\n  - middle\n---\n" + ALONE + ENTRY,
+            "middle.plain": module("middle", "middle", ["<Beta> is made of <Alpha>."], ["<Beta>"], ["root"]),
+            "root.plain": module("root", "root", ["<Alpha> is the first letter."], ["<Alpha>"], ["base"]),
+            "base.plain": module("base", "base", ["<Alpha> is the first letter."], ["<Alpha>"]),
+        }
+    )
+    scenario.check_findings(
+        scenario.project("main.plain"),
+        [
+            scenario.finding(
+                "definition-from-requires-uses-concept-not-required",
+                {"concepts": ["<Alpha>"], "definitions": ["- <Beta> is made of <Alpha>."], "homes": ["base"]},
+            )
+        ],
+    )
 
 
-ALPHA = "***definitions***\n\n- :Alpha: is the first letter.\n\n"
-
-
-# conformance scenario home-of-used-concept-required of concepts:received-use
-def test_home_of_used_concept_required(tmp_path):
-    res = run(tmp_path, {
-        "main.plain": "---\nrequires:\n  - root\n  - middle\n---\n" + MAIN,
-        "middle.plain": "---\nrequires:\n  - root\n" + exp(["Beta"]) + "---\n"
-        "***definitions***\n\n- :Beta: is made of :Alpha:.\n\n" + tail("middle"),
-        "root.plain": "---\n" + exp(["Alpha"]) + "---\n" + ALPHA + tail("root"),
-    })
-    assert [m["name"] for m in res.modules] == ["root", "middle", "main"]
-    defs = res.modules[2]["tree"]["definitions"]
-    assert [d["markdown"] for d in defs] == [
-        "- :Alpha: is the first letter.",
-        "- :Beta: is made of :Alpha:.",
-    ], defs
-    assert res.findings == [], res.findings
-
-
-# conformance scenario home-of-used-concept-not-required of concepts:received-use
-def test_home_of_used_concept_not_required(tmp_path):
-    res = run(tmp_path, {
-        "main.plain": "---\nrequires:\n  - middle\n---\n" + MAIN,
-        "middle.plain": "---\nrequires:\n  - root\n" + exp(["Beta"]) + "---\n"
-        "***definitions***\n\n- :Beta: is made of :Alpha:.\n\n" + tail("middle"),
-        "root.plain": "---\nrequires:\n  - base\n" + exp(["Alpha"]) + "---\n" + ALPHA + tail("root"),
-        "base.plain": "---\n" + exp(["Alpha"]) + "---\n" + ALPHA + tail("base"),
-    })
-    got = [(f.name, f.fields, f.about) for f in res.findings]
-    want = [(
-        "definition-from-requires-uses-concept-not-required",
-        {"concepts": [":Alpha:"], "definitions": ["- :Beta: is made of :Alpha:."], "homes": ["base"]},
-        {"file": "main.plain"},
-    )]
-    assert got == want, (want, got)
-
-
-# conformance scenario every-unseen-concept-at-once of concepts:received-use
-def test_every_unseen_concept_at_once(tmp_path):
-    res = run(tmp_path, {
-        "main.plain": "---\nrequires:\n  - middle\n---\n" + MAIN,
-        "middle.plain": "---\nrequires:\n  - root\n" + exp(["Beta"]) + "---\n"
-        "***definitions***\n\n- :Beta: is made of :Gamma: and :Alpha:.\n\n" + tail("middle"),
-        "root.plain": "---\n" + exp(["Alpha", "Gamma"]) + "---\n" + ALPHA
-        + "- :Gamma: is the third letter.\n\n" + tail("root"),
-    })
-    d = "- :Beta: is made of :Gamma: and :Alpha:."
-    got = [(f.name, f.fields, f.about) for f in res.findings]
-    want = [(
-        "definition-from-requires-uses-concept-not-required",
-        {"concepts": [":Gamma:", ":Alpha:"], "definitions": [d, d], "homes": ["root", "root"]},
-        {"file": "main.plain"},
-    )]
-    assert got == want, (want, got)
+def test_every_unseen_concept_at_once(scenario):
+    scenario.write_all(
+        {
+            "main.plain": "---\nrequires:\n  - middle\n---\n" + ALONE + ENTRY,
+            "middle.plain": module("middle", "middle", ["<Beta> is made of <Gamma> and <Alpha>."], ["<Beta>"], ["root"]),
+            "root.plain": module(
+                "root", "root", ["<Alpha> is the first letter.", "<Gamma> is the third letter."], ["<Alpha>", "<Gamma>"]
+            ),
+        }
+    )
+    beta = "- <Beta> is made of <Gamma> and <Alpha>."
+    scenario.check_findings(
+        scenario.project("main.plain"),
+        [
+            scenario.finding(
+                "definition-from-requires-uses-concept-not-required",
+                {"concepts": ["<Gamma>", "<Alpha>"], "definitions": [beta, beta], "homes": ["root", "root"]},
+            )
+        ],
+    )

@@ -1,93 +1,86 @@
-# conformance tests of project:test-file-discovery
-import os
+"""Conformance tests of the functionality test-file-discovery."""
 
-from plain_parser import read_project
-
-WF = """***implementation reqs***
-
-- :Implementation: is built from this module alone.
-
-***functional specs***
-
-# entry-point
-:Implementation: has an entry point.
-"""
+HEAD = "---\nmodule: main\nfunc_id: entry-point\n---\n\n***conformance tests***\n\n"
 
 
-def tf(sid, text, tail=""):
-    return (
-        "---\nmodule: main\nfunc_id: entry-point\n---\n\n***conformance tests***\n\n"
-        f"# {sid}\n{text}{tail}\n\n***acceptance tests***\n"
+def file_of(scenario_id, text):
+    return HEAD + f"# {scenario_id}\n{text}\n\n***acceptance tests***\n"
+
+
+def test_files_before_subdirectories(scenario):
+    scenario.write("main.plain", scenario.WELL_FORMED)
+    scenario.write("tests/z.plain", file_of("in-z", "It runs from z."))
+    scenario.write("kept/b.plain", file_of("in-b", "It runs from b."))
+    scenario.write("tests/a/q.plain", file_of("in-a-q", "It runs from a/q."))
+    scenario.symlink("tests/again", "tests")
+    scenario.symlink("tests/b.plain", "kept/b.plain")
+    result = scenario.project("main.plain", tests=["tests"])
+    scenario.check_modules(
+        result,
+        [
+            {
+                "name": "main",
+                "tree": {
+                    "functional specs": [
+                        {
+                            "id": "entry-point",
+                            "conformance_tests": [
+                                {"id": "in-b", "text": "It runs from b."},
+                                {"id": "in-z", "text": "It runs from z."},
+                                {"id": "in-a-q", "text": "It runs from a/q."},
+                            ],
+                            "acceptance_tests": [],
+                        }
+                    ]
+                },
+            }
+        ],
     )
+    scenario.check_findings(result, [])
 
 
-def run(tmp_path):
-    return read_project(
-        str(tmp_path / "main.plain"), [str(tmp_path)], [str(tmp_path / "tests")], False, False
+def test_files_merged_in_discovery_order(scenario):
+    scenario.write("main.plain", scenario.WELL_FORMED)
+    scenario.write(
+        "tests/a.plain",
+        HEAD + "# first\nIt runs first.\n\n***acceptance tests***\n\n# first-fails\nIt fails first.\n",
     )
-
-
-def w(tmp_path, rel, data):
-    p = tmp_path / rel
-    p.parent.mkdir(parents=True, exist_ok=True)
-    if isinstance(data, bytes):
-        p.write_bytes(data)
-    else:
-        p.write_text(data)
-
-
-# conformance scenario files-before-subdirectories of project:test-file-discovery
-def test_files_before_subdirectories(tmp_path):
-    w(tmp_path, "main.plain", WF)
-    (tmp_path / "tests").mkdir()
-    os.symlink(str(tmp_path / "tests"), str(tmp_path / "tests" / "again"))
-    w(tmp_path, "tests/z.plain", tf("in-z", "It runs from z."))
-    w(tmp_path, "kept/b.plain", tf("in-b", "It runs from b."))
-    os.symlink(str(tmp_path / "kept" / "b.plain"), str(tmp_path / "tests" / "b.plain"))
-    w(tmp_path, "tests/a/q.plain", tf("in-a-q", "It runs from a/q."))
-    res = run(tmp_path)
-    assert res.findings == [], res.findings
-    fs = res.modules[0]["tree"]["functional specs"]
-    assert [f["id"] for f in fs] == ["entry-point"], fs
-    got = [(s["id"], s["text"]) for s in fs[0]["conformance_tests"]]
-    assert got == [
-        ("in-b", "It runs from b."),
-        ("in-z", "It runs from z."),
-        ("in-a-q", "It runs from a/q."),
-    ], got
-    assert fs[0]["acceptance_tests"] == [], fs[0]
-
-
-# conformance scenario files-merged-in-discovery-order of project:test-file-discovery
-def test_files_merged_in_discovery_order(tmp_path):
-    w(tmp_path, "main.plain", WF)
-    a = tf("first", "It runs first.").replace(
-        "***acceptance tests***\n", "***acceptance tests***\n\n# first-fails\nIt fails first.\n"
+    scenario.write("tests/b.plain", file_of("second", "It runs second."))
+    result = scenario.project("main.plain", tests=["tests"])
+    scenario.check_modules(
+        result,
+        [
+            {
+                "name": "main",
+                "tree": {
+                    "functional specs": [
+                        {
+                            "id": "entry-point",
+                            "conformance_tests": [
+                                {"id": "first", "text": "It runs first."},
+                                {"id": "second", "text": "It runs second."},
+                            ],
+                            "acceptance_tests": [{"id": "first-fails", "text": "It fails first."}],
+                        }
+                    ]
+                },
+            }
+        ],
     )
-    w(tmp_path, "tests/a.plain", a)
-    w(tmp_path, "tests/b.plain", tf("second", "It runs second."))
-    res = run(tmp_path)
-    assert res.findings == [], res.findings
-    f = res.modules[0]["tree"]["functional specs"][0]
-    assert [(s["id"], s["text"]) for s in f["conformance_tests"]] == [
-        ("first", "It runs first."),
-        ("second", "It runs second."),
-    ], f
-    assert [(s["id"], s["text"]) for s in f["acceptance_tests"]] == [
-        ("first-fails", "It fails first.")
-    ], f
+    scenario.check_findings(result, [])
 
 
-# conformance scenario every-faulty-file-reported of project:test-file-discovery
-def test_every_faulty_file_reported(tmp_path):
-    w(tmp_path, "main.plain", WF)
-    w(tmp_path, "tests/a.plain", tf("runs", "It runs.", "A" * 9000))
-    b = tf("runs", "It runs.").replace("module: main", "module: other").encode()
-    b = b.replace(b"It runs.", b"It runs.\xff")
-    w(tmp_path, "tests/b.plain", b)
-    res = run(tmp_path)
-    got = sorted((f.name, f.fields, f.about) for f in res.findings)
-    assert got == [
-        ("base64-data-in-plain-file", {"length": 9000}, {"file": "tests/a.plain"}),
-        ("file-not-utf8", {}, {"file": "tests/b.plain"}),
-    ], got
+def test_every_faulty_file_reported(scenario):
+    scenario.write("main.plain", scenario.WELL_FORMED)
+    scenario.write("tests/a.plain", file_of("runs", "It runs." + "A" * 9000))
+    scenario.write(
+        "tests/b.plain", file_of("runs", "It runs.").replace("module: main", "module: other").encode("utf-8").replace(b"It runs.", b"It runs.\xff")
+    )
+    result = scenario.project("main.plain", tests=["tests"])
+    scenario.check_findings(
+        result,
+        [
+            scenario.finding("base64-data-in-plain-file", {"length": 9000}, file="tests/a.plain"),
+            scenario.finding("file-not-utf8", file="tests/b.plain"),
+        ],
+    )

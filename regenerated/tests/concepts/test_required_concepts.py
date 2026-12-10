@@ -1,81 +1,81 @@
-# conformance tests of concepts:required-concepts
-from plain_parser import read_project
+"""Conformance tests of the functionality required-concepts."""
 
-BODY = (
-    "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
-    "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n"
-)
+ALONE = "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
+ENTRY = "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n"
 
 
-def fm(**keys):
-    out = "---\n"
-    for k, v in keys.items():
-        out += k + ":\n" + "".join(f'  - "{x}"\n' for x in v)
-    return out + "---\n"
+def requiring(*concepts, item="- :Implementation: handles each <Task>.", imports=()):
+    front = "---\n"
+    if imports:
+        front += "import:\n" + "".join(f"  - {name}\n" for name in imports)
+    if concepts:
+        front += "required_concepts:\n" + "".join(f'  - "{concept}"\n' for concept in concepts)
+    front += "---\n"
+    return front + f"***implementation reqs***\n\n{item}\n"
 
 
-def run(tmp_path, files):
-    for n, t in files.items():
-        (tmp_path / n).write_text(t)
-    return read_project(str(tmp_path / "main.plain"), [str(tmp_path)], [], False, False)
+def test_required_concept_defined_by_import(scenario):
+    scenario.write_all(
+        {
+            "main.plain": "---\nimport:\n  - shared\n  - glossary\n---\n" + ALONE + ENTRY,
+            "shared.plain": requiring("<Task>"),
+            "glossary.plain": "***definitions***\n\n- <Task> is a unit of work.\n\n"
+            "***implementation reqs***\n\n- :Implementation: follows the glossary rule.\n",
+        }
+    )
+    result = scenario.project("main.plain")
+    scenario.check_result(
+        result,
+        {
+            "modules": [{"name": "main", "tree": {"definitions": [{"markdown": "- <Task> is a unit of work."}]}}],
+            "findings": [],
+        },
+    )
 
 
-def req(name, extra=""):
-    return fm(required_concepts=[":Task:"]) + f"***implementation reqs***\n\n- :Implementation: {extra}\n"
+def test_own_required_concepts_not_checked(scenario):
+    scenario.write("main.plain", '---\nrequired_concepts:\n  - "<Board>"\n---\n' + ALONE + ENTRY)
+    result = scenario.project("main.plain")
+    scenario.check_result(result, {"modules": [{"name": "main"}], "findings": []})
+    assert [module["name"] for module in result.modules] == ["main"]
 
 
-def finds(res):
-    return sorted(((f.name, f.fields, f.about) for f in res.findings), key=repr)
+def test_missing_required_concepts(scenario):
+    scenario.write_all(
+        {
+            "main.plain": "---\nimport:\n  - shared\n---\n" + ALONE + ENTRY,
+            "shared.plain": requiring("<Task>", "<Board>", item="- :Implementation: handles each <Task> on a <Board>."),
+        }
+    )
+    scenario.check_findings(
+        scenario.project("main.plain"),
+        [scenario.finding("required-concept-not-defined", {"concepts": ["<Task>", "<Board>"]})],
+    )
 
 
-# conformance scenario required-concept-defined-by-import of concepts:required-concepts
-def test_defined_by_import(tmp_path):
-    res = run(tmp_path, {
-        "main.plain": fm(**{"import": ["shared", "glossary"]}) + BODY,
-        "shared.plain": req("s", "handles each :Task:."),
-        "glossary.plain": "***definitions***\n\n- :Task: is a unit of work.\n\n***implementation reqs***\n\n- :Implementation: follows the glossary rule.\n",
-    })
-    assert finds(res) == [], finds(res)
-    m = res.modules
-    assert len(m) == 1 and m[0]["name"] == "main"
-    assert m[0]["tree"]["definitions"] == [{"markdown": "- :Task: is a unit of work."}], m
+def test_one_definition_two_requirements(scenario):
+    scenario.write_all(
+        {
+            "main.plain": "---\nimport:\n  - first\n  - second\n---\n***definitions***\n\n- <Task> is a unit of work.\n\n"
+            + ALONE
+            + ENTRY,
+            "first.plain": requiring("<Task>"),
+            "second.plain": requiring("<Task>", item="- :Implementation: stores each <Task>."),
+        }
+    )
+    result = scenario.project("main.plain")
+    scenario.check_result(result, {"modules": [{"name": "main"}], "findings": []})
 
 
-# conformance scenario own-required-concepts-not-checked of concepts:required-concepts
-def test_own_not_checked(tmp_path):
-    res = run(tmp_path, {"main.plain": fm(required_concepts=[":Board:"]) + BODY})
-    assert finds(res) == [], finds(res)
-    assert [x["name"] for x in res.modules] == ["main"], res.modules
-
-
-# conformance scenario missing-required-concepts of concepts:required-concepts
-def test_missing(tmp_path):
-    res = run(tmp_path, {
-        "main.plain": fm(**{"import": ["shared"]}) + BODY,
-        "shared.plain": fm(required_concepts=[":Task:", ":Board:"])
-        + "***implementation reqs***\n\n- :Implementation: handles each :Task: on a :Board:.\n",
-    })
-    exp = [("required-concept-not-defined", {"concepts": [":Task:", ":Board:"]}, {"file": "main.plain"})]
-    assert finds(res) == exp, (exp, finds(res))
-
-
-# conformance scenario one-definition-two-requirements of concepts:required-concepts
-def test_one_definition_two_requirements(tmp_path):
-    res = run(tmp_path, {
-        "main.plain": fm(**{"import": ["first", "second"]}) + "***definitions***\n\n- :Task: is a unit of work.\n\n" + BODY,
-        "first.plain": req("f", "handles each :Task:."),
-        "second.plain": req("s", "stores each :Task:."),
-    })
-    assert finds(res) == [], finds(res)
-    assert [x["name"] for x in res.modules] == ["main"], res.modules
-
-
-# conformance scenario required-by-two-imports-listed-once of concepts:required-concepts
-def test_listed_once(tmp_path):
-    res = run(tmp_path, {
-        "main.plain": fm(**{"import": ["first", "second"]}) + BODY,
-        "first.plain": req("f", "handles each :Task:."),
-        "second.plain": req("s", "stores each :Task:."),
-    })
-    exp = [("required-concept-not-defined", {"concepts": [":Task:"]}, {"file": "main.plain"})]
-    assert finds(res) == exp, (exp, finds(res))
+def test_required_by_two_imports_listed_once(scenario):
+    scenario.write_all(
+        {
+            "main.plain": "---\nimport:\n  - first\n  - second\n---\n" + ALONE + ENTRY,
+            "first.plain": requiring("<Task>"),
+            "second.plain": requiring("<Task>", item="- :Implementation: stores each <Task>."),
+        }
+    )
+    scenario.check_findings(
+        scenario.project("main.plain"),
+        [scenario.finding("required-concept-not-defined", {"concepts": ["<Task>"]})],
+    )

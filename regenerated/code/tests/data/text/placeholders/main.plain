@@ -1,0 +1,10 @@
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+{% assign a = 'one' %}{% assign b = 'two' %}
+{{ a | code_variable }} {{ b | code_variable }} {{ a | code_variable }}

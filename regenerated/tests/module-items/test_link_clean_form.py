@@ -1,45 +1,34 @@
-# conformance tests of module-items:link-clean-form
-from plain_parser import read_module
+"""Conformance tests of the functionality link-clean-form."""
 
-MAIN = """***implementation reqs***
-
-- :Implementation: is built from this module alone.
-- See [notes](docs/..) and [notes](./notes.md).
-- See [notes](docs//notes.md) and [notes](docs/../notes.md).
-- See [shared](../shared/notes.md) and [here](.).
-- See [spec](./spec.plain).
-
-***functional specs***
-
-# entry-point
-:Implementation: has an entry point.
-"""
+HEAD = "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
+IMPL = "implementation reqs"
+FS = "functional specs"
 
 
-# conformance scenario unclean-targets of module-items:link-clean-form
-def test_unclean_targets(tmp_path):
-    (tmp_path / "main.plain").write_text(MAIN)
-    res = read_module(str(tmp_path / "main.plain"), MAIN, [str(tmp_path)])
-    sec = "implementation reqs"
-
-    def about(item):
-        return {"file": "main.plain", "section": sec, "item": item}
-
-    def unclean(target, clean, item):
-        return (
-            "link-target-path-not-simplified",
-            {"target": target, "clean": clean},
-            about(item),
-        )
-
-    exp = [
-        unclean("docs/..", ".", 2),
-        unclean("./notes.md", "notes.md", 2),
-        unclean("docs//notes.md", "docs/notes.md", 3),
-        unclean("docs/../notes.md", "notes.md", 3),
-        unclean("./spec.plain", "spec.plain", 5),
-        ("link-to-plain-file", {"target": "./spec.plain"}, about(5)),
-    ]
-    got = [(x.name, x.fields, x.about) for x in res.findings]
-    key = lambda t: repr(sorted(t[1].items())) + t[0] + repr(sorted(t[2].items()))
-    assert sorted(got, key=key) == sorted(exp, key=key), f"expected {exp}, got {got}"
+def test_unclean_targets(scenario):
+    result = scenario.read_text_of(
+        "***implementation reqs***\n"
+        "\n"
+        "- :Implementation: is built from this module alone.\n"
+        "- See [notes](docs/..) and [notes](./notes.md).\n"
+        "- See [notes](docs//notes.md) and [notes](docs/../notes.md).\n"
+        "- See [shared](../shared/notes.md) and [here](.).\n"
+        "- See [spec](./spec.plain).\n"
+        "\n"
+        "***functional specs***\n"
+        "\n"
+        "# entry-point\n"
+        ":Implementation: has an entry point.\n"
+    )
+    unclean = "link-target-path-not-simplified"
+    scenario.check_findings(
+        result,
+        [
+            scenario.finding(unclean, {"target": "docs/..", "clean": "."}, section=IMPL, item=2),
+            scenario.finding(unclean, {"target": "./notes.md", "clean": "notes.md"}, section=IMPL, item=2),
+            scenario.finding(unclean, {"target": "docs//notes.md", "clean": "docs/notes.md"}, section=IMPL, item=3),
+            scenario.finding(unclean, {"target": "docs/../notes.md", "clean": "notes.md"}, section=IMPL, item=3),
+            scenario.finding(unclean, {"target": "./spec.plain", "clean": "spec.plain"}, section=IMPL, item=5),
+            scenario.finding("link-to-plain-file", {"target": "./spec.plain"}, section=IMPL, item=5),
+        ],
+    )

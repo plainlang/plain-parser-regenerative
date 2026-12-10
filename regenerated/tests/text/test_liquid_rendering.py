@@ -1,165 +1,195 @@
-# conformance tests of text:liquid-rendering
-from plain_parser import read_module
+"""Conformance tests of the functionality liquid-rendering."""
 
-WF = (
-    "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
-    "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n"
-)
+MAIN = {"file": "main.plain"}
 
 
-def _read(tmp_path, text):
-    return read_module(str(tmp_path / "main.plain"), text, [str(tmp_path)])
+def invalid_liquid():
+    return [{"name": "invalid-liquid", "fields": {"template": "main"}, "about": MAIN}]
 
 
-def _norm(t):
-    return [l.rstrip(" \t") for l in t.split("\n")]
+def undefined_variable():
+    return [{"name": "undefined-liquid-variable", "fields": {"template": "main"}, "about": MAIN}]
 
 
-def _found(res):
-    # fields marked `from` (engine_message, line, column, yaml_error) are never compared
-    skip = {"engine_message", "line", "column", "yaml_error"}
-    return [
-        (f.name, {k: v for k, v in f.fields.items() if k not in skip}, f.about)
-        for f in res.findings
-    ]
-
-
-def _check_text(res, expected):
-    assert res.findings == [], res.findings
-    assert _norm(res.text) == _norm(expected), (res.text, expected)
-
-
-def _check_one(tmp_path, body, name, line=None):
-    res = _read(tmp_path, body)
-    tpl = {"template": "main"}
-    assert _found(res) == [(name, tpl, {"file": "main.plain"})], res.findings
-    if line is not None:
-        assert res.findings[0].line == line, res.findings
-    return res
-
-
-# conformance scenario liquid-builds-sections of text:liquid-rendering
-def test_liquid_builds_sections(tmp_path):
-    src = (
-        '{% assign tested = true %}\n{% assign second = "step-2" %}\n'
-        "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
-        "{% if tested %}***test reqs***\n\n- :Implementation: is tested.\n{% endif %}\n"
-        "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n\n"
-        "# {{ second }}\n:Implementation: does the second step.\n"
+def test_liquid_builds_sections(scenario):
+    result = scenario.read_text_of(
+        '{% assign tested = true %}\n'
+        '{% assign second = "step-2" %}\n'
+        "***implementation reqs***\n"
+        "\n"
+        "- :Implementation: is built from this module alone.\n"
+        "\n"
+        "{% if tested %}***test reqs***\n"
+        "\n"
+        "- :Implementation: is tested.\n"
+        "{% endif %}\n"
+        "***functional specs***\n"
+        "\n"
+        "# entry-point\n"
+        ":Implementation: has an entry point.\n"
+        "\n"
+        "# {{ second }}\n"
+        ":Implementation: does the second step.\n"
     )
-    exp = (
-        "\n\n***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
-        "***test reqs***\n\n- :Implementation: is tested.\n\n"
-        "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n\n"
-        "# step-2\n:Implementation: does the second step.\n"
+    scenario.check_text(
+        result,
+        "\n"
+        "\n"
+        "***implementation reqs***\n"
+        "\n"
+        "- :Implementation: is built from this module alone.\n"
+        "\n"
+        "***test reqs***\n"
+        "\n"
+        "- :Implementation: is tested.\n"
+        "\n"
+        "***functional specs***\n"
+        "\n"
+        "# entry-point\n"
+        ":Implementation: has an entry point.\n"
+        "\n"
+        "# step-2\n"
+        ":Implementation: does the second step.\n",
     )
-    _check_text(_read(tmp_path, src), exp)
+    scenario.check_findings(result, [])
 
 
-# conformance scenario tag-lines-stay of text:liquid-rendering
-def test_tag_lines_stay(tmp_path):
-    src = WF + "  {% assign y = 2 %}  Shown.\n  {% assign x = 1 %}\n {% if false %}\nHidden.\n {% endif %}\n"
-    _check_text(_read(tmp_path, src), WF + "    Shown.\n\n\n")
-
-
-# conformance scenario undefined-variable-false-in-if of text:liquid-rendering
-def test_undefined_false_in_if(tmp_path):
-    src = WF + "It is {% if name %}named {{ name }}{% else %}unnamed{% endif %}.\n"
-    _check_text(_read(tmp_path, src), WF + "It is unnamed.\n")
-
-
-# conformance scenario undefined-variable-false-in-unless of text:liquid-rendering
-def test_undefined_false_in_unless(tmp_path):
-    src = WF + "It is {% unless name %}unnamed{% endunless %}.\n"
-    _check_text(_read(tmp_path, src), WF + "It is unnamed.\n")
-
-
-# conformance scenario undefined-variable-false-in-elsif of text:liquid-rendering
-def test_undefined_false_in_elsif(tmp_path):
-    src = WF + "It is {% if false %}named{% elsif name %}named{% else %}unnamed{% endif %}.\n"
-    _check_text(_read(tmp_path, src), WF + "It is unnamed.\n")
-
-
-# conformance scenario unknown-filter of text:liquid-rendering
-def test_unknown_filter(tmp_path):
-    _check_one(tmp_path, WF + 'It is {{ "x" | nosuch }}.\n', "invalid-liquid")
-
-
-# conformance scenario code-variable-with-argument of text:liquid-rendering
-def test_code_variable_with_argument(tmp_path):
-    _check_one(tmp_path, WF + '{% assign f = "app.py" %}It runs {{ f | code_variable: "x" }}.\n', "invalid-liquid")
-
-
-# conformance scenario prohibited-chars-with-variable-argument of text:liquid-rendering
-def test_prohibited_chars_variable_argument(tmp_path):
-    src = WF + '{% assign c = "-" %}{% assign f = "app.py" %}It runs {{ f | prohibited_chars: c }}.\n'
-    _check_one(tmp_path, src, "invalid-liquid")
-
-
-# conformance scenario prohibited-chars-without-argument of text:liquid-rendering
-def test_prohibited_chars_without_argument(tmp_path):
-    _check_one(tmp_path, WF + '{% if false %}{{ "x" | prohibited_chars }}{% endif %}\n', "invalid-liquid")
-
-
-# conformance scenario prohibited-chars-with-keyword-argument of text:liquid-rendering
-def test_prohibited_chars_keyword_argument(tmp_path):
-    src = WF + '{% assign f = "app.py" %}It runs {{ f | prohibited_chars: c: "-" }}.\n'
-    _check_one(tmp_path, src, "invalid-liquid")
-
-
-# conformance scenario prohibited-chars-with-number-argument of text:liquid-rendering
-def test_prohibited_chars_number_argument(tmp_path):
-    src = WF + '{% assign f = "app.py" %}It runs {{ f | prohibited_chars: 3 }}.\n'
-    _check_one(tmp_path, src, "invalid-liquid")
-
-
-# conformance scenario undefined-variable of text:liquid-rendering
-def test_undefined_variable(tmp_path):
-    _check_one(tmp_path, WF + "It is named {{ name }}.\n", "undefined-liquid-variable")
-
-
-# conformance scenario undefined-variable-in-for of text:liquid-rendering
-def test_undefined_variable_in_for(tmp_path):
-    src = WF + "\n{% for n in names %}{{ n }}{% endfor %}\n"
-    _check_one(tmp_path, src, "undefined-liquid-variable")
-
-
-# conformance scenario liquid-syntax-error of text:liquid-rendering
-def test_liquid_syntax_error(tmp_path):
-    _check_one(tmp_path, WF + "It is {% if %}\n", "invalid-liquid")
-
-
-# conformance scenario unclosed-output of text:liquid-rendering
-def test_unclosed_output(tmp_path):
-    _check_one(tmp_path, WF + "It is {{ name\n", "invalid-liquid")
-
-
-# conformance scenario unknown-filter-in-branch-not-run of text:liquid-rendering
-def test_unknown_filter_in_branch_not_run(tmp_path):
-    _check_one(tmp_path, WF + 'It is {% if false %}{{ "x" | nosuch }}{% endif %}.\n', "invalid-liquid")
-
-
-# conformance scenario invalid-yaml-and-liquid-syntax-error of text:liquid-rendering
-def test_invalid_yaml_and_liquid_syntax_error(tmp_path):
-    src = (
-        "---\ndescription: [unclosed\n---\n***implementation reqs***\n\n"
-        "- :Implementation: is built from this module alone.\n\n***functional specs***\n\n"
-        "# entry-point\n:Implementation: has an entry point. {% if %}\n"
+def test_tag_lines_stay(scenario):
+    result = scenario.read_text_of(
+        scenario.WELL_FORMED
+        + "  {% assign y = 2 %}  Shown.\n"
+        + "  {% assign x = 1 %}\n"
+        + " {% if false %}\n"
+        + "Hidden.\n"
+        + " {% endif %}\n"
     )
-    res = _read(tmp_path, src)
-    got = sorted((f.name, f.about["file"]) for f in res.findings)
-    assert got == [("frontmatter-not-yaml", "main.plain"), ("invalid-liquid", "main.plain")], res.findings
-    by = {f.name: f for f in res.findings}
-    assert by["frontmatter-not-yaml"].fields.get("yaml_error"), res.findings
-    assert {k: v for k, v in by["frontmatter-not-yaml"].fields.items() if k != "yaml_error"} == {}
-    assert by["invalid-liquid"].fields["template"] == "main", res.findings
+    scenario.check_text(result, scenario.WELL_FORMED + "    Shown.\n\n\n")
+    scenario.check_findings(result, [])
 
 
-# conformance scenario undefined-variable-line of text:liquid-rendering
-def test_undefined_variable_line(tmp_path):
-    src = (
-        "---\ndescription: A module.\n---\n\n***implementation reqs***\n\n"
-        "- :Implementation: is built from this module alone.\n- It reads {{ nope }}.\n\n"
-        "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n"
+def test_undefined_variable_false_in_if(scenario):
+    result = scenario.read_text_of(
+        scenario.WELL_FORMED + "It is {% if name %}named {{ name }}{% else %}unnamed{% endif %}.\n"
     )
-    _check_one(tmp_path, src, "undefined-liquid-variable", line=8)
+    scenario.check_text(result, scenario.WELL_FORMED + "It is unnamed.\n")
+    scenario.check_findings(result, [])
+
+
+def test_undefined_variable_false_in_unless(scenario):
+    result = scenario.read_text_of(scenario.WELL_FORMED + "It is {% unless name %}unnamed{% endunless %}.\n")
+    scenario.check_text(result, scenario.WELL_FORMED + "It is unnamed.\n")
+    scenario.check_findings(result, [])
+
+
+def test_undefined_variable_false_in_elsif(scenario):
+    result = scenario.read_text_of(
+        scenario.WELL_FORMED + "It is {% if false %}named{% elsif name %}named{% else %}unnamed{% endif %}.\n"
+    )
+    scenario.check_text(result, scenario.WELL_FORMED + "It is unnamed.\n")
+    scenario.check_findings(result, [])
+
+
+def test_unknown_filter(scenario):
+    result = scenario.read_text_of(scenario.WELL_FORMED + 'It is {{ "x" | nosuch }}.\n')
+    scenario.check_findings(result, invalid_liquid())
+
+
+def test_code_variable_with_argument(scenario):
+    result = scenario.read_text_of(
+        scenario.WELL_FORMED + '{% assign f = "app.py" %}It runs {{ f | code_variable: "x" }}.\n'
+    )
+    scenario.check_findings(result, invalid_liquid())
+
+
+def test_prohibited_chars_with_variable_argument(scenario):
+    result = scenario.read_text_of(
+        scenario.WELL_FORMED
+        + '{% assign c = "-" %}{% assign f = "app.py" %}It runs {{ f | prohibited_chars: c }}.\n'
+    )
+    scenario.check_findings(result, invalid_liquid())
+
+
+def test_prohibited_chars_without_argument(scenario):
+    result = scenario.read_text_of(scenario.WELL_FORMED + '{% if false %}{{ "x" | prohibited_chars }}{% endif %}\n')
+    scenario.check_findings(result, invalid_liquid())
+
+
+def test_prohibited_chars_with_keyword_argument(scenario):
+    result = scenario.read_text_of(
+        scenario.WELL_FORMED + '{% assign f = "app.py" %}It runs {{ f | prohibited_chars: c: "-" }}.\n'
+    )
+    scenario.check_findings(result, invalid_liquid())
+
+
+def test_prohibited_chars_with_number_argument(scenario):
+    result = scenario.read_text_of(
+        scenario.WELL_FORMED + '{% assign f = "app.py" %}It runs {{ f | prohibited_chars: 3 }}.\n'
+    )
+    scenario.check_findings(result, invalid_liquid())
+
+
+def test_undefined_variable(scenario):
+    result = scenario.read_text_of(scenario.WELL_FORMED + "It is named {{ name }}.\n")
+    scenario.check_findings(result, undefined_variable())
+
+
+def test_undefined_variable_in_for(scenario):
+    result = scenario.read_text_of(scenario.WELL_FORMED + "\n{% for n in names %}{{ n }}{% endfor %}\n")
+    scenario.check_findings(result, undefined_variable())
+
+
+def test_liquid_syntax_error(scenario):
+    result = scenario.read_text_of(scenario.WELL_FORMED + "It is {% if %}\n")
+    scenario.check_findings(result, invalid_liquid())
+
+
+def test_unclosed_output(scenario):
+    result = scenario.read_text_of(scenario.WELL_FORMED + "It is {{ name\n")
+    scenario.check_findings(result, invalid_liquid())
+
+
+def test_unknown_filter_in_branch_not_run(scenario):
+    result = scenario.read_text_of(scenario.WELL_FORMED + 'It is {% if false %}{{ "x" | nosuch }}{% endif %}.\n')
+    scenario.check_findings(result, invalid_liquid())
+
+
+def test_invalid_yaml_and_liquid_syntax_error(scenario):
+    result = scenario.read_text_of(
+        "---\n"
+        "description: [unclosed\n"
+        "---\n"
+        "***implementation reqs***\n"
+        "\n"
+        "- :Implementation: is built from this module alone.\n"
+        "\n"
+        "***functional specs***\n"
+        "\n"
+        "# entry-point\n"
+        ":Implementation: has an entry point. {% if %}\n"
+    )
+    scenario.check_findings(
+        result,
+        [{"name": "frontmatter-not-yaml", "fields": {}, "about": MAIN}] + invalid_liquid(),
+    )
+
+
+def test_undefined_variable_line(scenario):
+    result = scenario.read_text_of(
+        "---\n"
+        "description: A module.\n"
+        "---\n"
+        "\n"
+        "***implementation reqs***\n"
+        "\n"
+        "- :Implementation: is built from this module alone.\n"
+        "- It reads {{ nope }}.\n"
+        "\n"
+        "***functional specs***\n"
+        "\n"
+        "# entry-point\n"
+        ":Implementation: has an entry point.\n"
+    )
+    scenario.check_findings(
+        result,
+        [{"name": "undefined-liquid-variable", "fields": {"template": "main"}, "about": MAIN, "line": 8}],
+    )

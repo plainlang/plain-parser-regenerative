@@ -1,0 +1,22 @@
+***definitions***
+
+- :A: uses :B:.
+
+- :B: uses :C:.
+
+- :C: uses :D:.
+
+- :D: uses :E:.
+
+- :E: uses :F:.
+
+- :F: uses :A:.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.

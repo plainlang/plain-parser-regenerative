@@ -1,127 +1,152 @@
-# conformance tests of chain:link-collection
-from plain_parser import read_project
+"""Conformance tests of the functionality link-collection."""
 
-IMPL = "- :Implementation: is built from this module alone.\n"
-FS = "\n***functional specs***\n\n# entry-point\n:Implementation: has an entry point{extra}.\n"
-
-
-def main(fm="", impl_extra="", extra=""):
-    return fm + "***implementation reqs***\n\n" + IMPL + impl_extra + FS.format(extra=extra)
+NOTES = "Notes.\n"
+FILES = {name: NOTES for name in ("a.md", "b.md", "c.md", "d.md", "notes.md", "alias.md")}
 
 
-def run(tmp_path, files):
-    for n, t in files.items():
-        (tmp_path / n).write_text(t)
-    for n in ("a.md", "b.md", "c.md", "d.md", "notes.md", "alias.md"):
-        if n not in files:
-            (tmp_path / n).write_text("Notes.\n")
-    return read_project(str(tmp_path / "main.plain"), [str(tmp_path)], [], False, False)
-
-
-def got(res):
-    return sorted(
-        (f.name, tuple(sorted(f.fields.items())), tuple(sorted(f.about.items())))
-        for f in res.findings
+def plain(items, entry="", front=""):
+    return (
+        front
+        + "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n"
+        + "".join(f"- {item}\n" for item in items)
+        + "\n***functional specs***\n\n# entry-point\n:Implementation: has an entry point"
+        + entry
+        + ".\n"
     )
 
 
-def exp(items):
-    return sorted(
-        (n, (("target", t), ("text", x)), (("file", f),)) for n, x, t, f in items
+def base(items, step="base", exports=None, definition=None):
+    front = f'---\nexported_concepts:\n  - "{exports}"\n---\n' if exports else ""
+    defs = f"***definitions***\n\n- {definition}\n\n" if definition else ""
+    return (
+        front
+        + defs
+        + "***implementation reqs***\n\n- :Implementation: follows the base rule.\n"
+        + "".join(f"- {item}\n" for item in items)
+        + f"\n***functional specs***\n\n# {step}-step\n:Implementation: does the {step} step.\n"
     )
 
 
-S = "same-link-text-for-two-files"
-D = "same-file-under-two-link-texts"
+def conflict(kind, text, target, file="main.plain"):
+    return {
+        "name": kind,
+        "fields": {"text": text, "target": target},
+        "about": {"file": file},
+    }
 
 
-# conformance scenario same-text-in-two-modules of chain:link-collection
-def test_same_text_in_two_modules(tmp_path):
-    res = run(tmp_path, {
-        "main.plain": main("---\nrequires:\n  - base\n---\n", "- See [notes](b.md).\n"),
-        "base.plain": "***implementation reqs***\n\n- :Implementation: follows the base rule.\n- See [notes](a.md).\n\n***functional specs***\n\n# base-step\n:Implementation: does the base step.\n",
-    })
-    assert [m["name"] for m in res.modules] == ["base", "main"], res.modules
-    assert res.findings == [], res.findings
+TEXT = "same-link-text-for-two-files"
+FILE = "same-file-under-two-link-texts"
 
 
-# conformance scenario text-to-second-target of chain:link-collection
-def test_text_to_second_target(tmp_path):
-    res = run(tmp_path, {"main.plain": main("", "- See [notes](a.md), then [notes](a.md) again.\n", ", see [notes](b.md)")})
-    assert got(res) == exp([(S, "notes", "a.md", "main.plain"), (S, "notes", "b.md", "main.plain")]), res.findings
+def test_same_text_in_two_modules(scenario):
+    scenario.write_all(FILES)
+    scenario.write("main.plain", plain(["See [notes](b.md)."], front="---\nrequires:\n  - base\n---\n"))
+    scenario.write("base.plain", base(["See [notes](a.md)."]))
+    result = scenario.project("main.plain")
+    scenario.check_result(result, {"modules": [{"name": "base"}, {"name": "main"}], "findings": []})
 
 
-# conformance scenario target-under-second-text of chain:link-collection
-def test_target_under_second_text(tmp_path):
-    res = run(tmp_path, {"main.plain": main("", "- See [notes](a.md) and [design](a.md).\n", ", see [notes](b.md)")})
-    assert got(res) == exp([
-        (S, "notes", "a.md", "main.plain"), (S, "notes", "b.md", "main.plain"),
-        (D, "notes", "a.md", "main.plain"), (D, "design", "a.md", "main.plain"),
-    ]), res.findings
+def test_text_to_second_target(scenario):
+    scenario.write_all(FILES)
+    scenario.write(
+        "main.plain", plain(["See [notes](a.md), then [notes](a.md) again."], entry=", see [notes](b.md)")
+    )
+    scenario.check_findings(
+        scenario.project("main.plain"),
+        [
+            scenario.finding(TEXT, {"text": "notes", "target": "a.md"}),
+            scenario.finding(TEXT, {"text": "notes", "target": "b.md"}),
+        ],
+    )
 
 
-# conformance scenario targets-compared-as-written of chain:link-collection
-def test_targets_compared_as_written(tmp_path):
-    res = run(tmp_path, {"main.plain": main("", "- See [notes](notes.md).\n", ", see [notes](alias.md)")})
-    assert got(res) == exp([(S, "notes", "notes.md", "main.plain"), (S, "notes", "alias.md", "main.plain")]), res.findings
+def test_target_under_second_text(scenario):
+    scenario.write_all(FILES)
+    scenario.write("main.plain", plain(["See [notes](a.md) and [design](a.md)."], entry=", see [notes](b.md)"))
+    scenario.check_findings(
+        scenario.project("main.plain"),
+        [
+            scenario.finding(TEXT, {"text": "notes", "target": "a.md"}),
+            scenario.finding(TEXT, {"text": "notes", "target": "b.md"}),
+            scenario.finding(FILE, {"text": "notes", "target": "a.md"}),
+            scenario.finding(FILE, {"text": "design", "target": "a.md"}),
+        ],
+    )
 
 
-# conformance scenario imported-item-counts of chain:link-collection
-def test_imported_item_counts(tmp_path):
-    res = run(tmp_path, {
-        "main.plain": main("---\nimport:\n  - common\n---\n", "- See [notes](a.md).\n"),
-        "common.plain": "***implementation reqs***\n\n- See [notes](b.md).\n",
-    })
-    assert got(res) == exp([(S, "notes", "b.md", "main.plain"), (S, "notes", "a.md", "main.plain")]), res.findings
+def test_targets_compared_as_written(scenario):
+    scenario.write_all(FILES)
+    scenario.write("main.plain", plain(["See [notes](notes.md)."], entry=", see [notes](alias.md)"))
+    scenario.check_findings(
+        scenario.project("main.plain"),
+        [
+            scenario.finding(TEXT, {"text": "notes", "target": "notes.md"}),
+            scenario.finding(TEXT, {"text": "notes", "target": "alias.md"}),
+        ],
+    )
 
 
-BASE_EXP = """---
-exported_concepts:
-  - ":Note:"
----
-***definitions***
-
-- :Note: is {what}.
-
-***implementation reqs***
-
-- :Implementation: follows the base rule.
-
-***functional specs***
-
-# base-step
-:Implementation: does the base step.
-"""
+def test_imported_item_counts(scenario):
+    scenario.write_all(FILES)
+    scenario.write("main.plain", plain(["See [notes](a.md)."], front="---\nimport:\n  - common\n---\n"))
+    scenario.write("common.plain", "***implementation reqs***\n\n- See [notes](b.md).\n")
+    scenario.check_findings(
+        scenario.project("main.plain"),
+        [
+            scenario.finding(TEXT, {"text": "notes", "target": "b.md"}),
+            scenario.finding(TEXT, {"text": "notes", "target": "a.md"}),
+        ],
+    )
 
 
-# conformance scenario received-item-counts of chain:link-collection
-def test_received_item_counts(tmp_path):
-    res = run(tmp_path, {
-        "main.plain": main("---\nrequires:\n  - base\n---\n", "- See [notes](b.md).\n"),
-        "base.plain": BASE_EXP.format(what="[notes](a.md)"),
-    })
-    assert got(res) == exp([(S, "notes", "a.md", "main.plain"), (S, "notes", "b.md", "main.plain")]), res.findings
+def test_received_item_counts(scenario):
+    scenario.write_all(FILES)
+    scenario.write("main.plain", plain(["See [notes](b.md)."], front="---\nrequires:\n  - base\n---\n"))
+    scenario.write("base.plain", base([], exports="<Note>", definition="<Note> is [notes](a.md)."))
+    scenario.check_findings(
+        scenario.project("main.plain"),
+        [
+            scenario.finding(TEXT, {"text": "notes", "target": "a.md"}),
+            scenario.finding(TEXT, {"text": "notes", "target": "b.md"}),
+        ],
+    )
 
 
-# conformance scenario both-modules-reported of chain:link-collection
-def test_both_modules_reported(tmp_path):
-    res = run(tmp_path, {
-        "main.plain": main("---\nrequires:\n  - base\n---\n", "- See [guide](c.md) and [guide](d.md).\n"),
-        "base.plain": "***implementation reqs***\n\n- :Implementation: follows the base rule.\n- See [notes](a.md) and [notes](b.md).\n\n***functional specs***\n\n# base-step\n:Implementation: does the base step.\n",
-    })
-    assert got(res) == exp([
-        (S, "notes", "a.md", "base.plain"), (S, "notes", "b.md", "base.plain"),
-        (S, "guide", "c.md", "main.plain"), (S, "guide", "d.md", "main.plain"),
-    ]), res.findings
+def test_both_modules_reported(scenario):
+    scenario.write_all(FILES)
+    scenario.write("main.plain", plain(["See [guide](c.md) and [guide](d.md)."], front="---\nrequires:\n  - base\n---\n"))
+    scenario.write("base.plain", base(["See [notes](a.md) and [notes](b.md)."]))
+    scenario.check_findings(
+        scenario.project("main.plain"),
+        [
+            scenario.finding(TEXT, {"text": "notes", "target": "a.md"}, file="base.plain"),
+            scenario.finding(TEXT, {"text": "notes", "target": "b.md"}, file="base.plain"),
+            scenario.finding(TEXT, {"text": "guide", "target": "c.md"}),
+            scenario.finding(TEXT, {"text": "guide", "target": "d.md"}),
+        ],
+    )
 
 
-# acceptance scenario walk-fault-receives-nothing of chain:link-collection
-def test_walk_fault_receives_nothing(tmp_path):
-    res = run(tmp_path, {
-        "main.plain": main("---\nrequires:\n  - mid\n---\n", "\n- :Implementation: keeps its [notes](b.md).\n"),
-        "mid.plain": "---\nrequires:\n  - main\nexported_concepts:\n  - \":Note:\"\n---\n***definitions***\n\n- :Note: is kept in [notes](a.md).\n\n***implementation reqs***\n\n- :Implementation: follows the middle rule.\n\n***functional specs***\n\n# middle-step\n:Implementation: does the middle step.\n",
-    })
-    assert sorted((f.name, tuple(sorted(f.fields.items())), tuple(sorted(f.about.items()))) for f in res.findings) == [
-        ("circular-requires", (("module", "main"),), (("file", "mid.plain"),)),
-        ("circular-requires", (("module", "mid"),), (("file", "main.plain"),)),
-    ], res.findings
+def test_walk_fault_receives_nothing(scenario):
+    scenario.write_all(FILES)
+    scenario.write(
+        "main.plain",
+        "---\nrequires:\n  - mid\n---\n***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
+        "- :Implementation: keeps its [notes](b.md).\n\n"
+        "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n",
+    )
+    scenario.write(
+        "mid.plain",
+        '---\nrequires:\n  - main\nexported_concepts:\n  - "<Note>"\n---\n'
+        "***definitions***\n\n- <Note> is kept in [notes](a.md).\n\n"
+        "***implementation reqs***\n\n- :Implementation: follows the middle rule.\n\n"
+        "***functional specs***\n\n# middle-step\n:Implementation: does the middle step.\n",
+    )
+    scenario.check_findings(
+        scenario.project("main.plain"),
+        [
+            scenario.finding("circular-requires", {"module": "mid"}),
+            scenario.finding("circular-requires", {"module": "main"}, file="mid.plain"),
+        ],
+    )

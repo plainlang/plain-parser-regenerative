@@ -1,37 +1,34 @@
-# conformance tests of module-items:definition-items
-from plain_parser import read_module
-
-MAIN = """{% assign n = "Bad name" %}
-***definitions***
-
-- :{{ n | code_variable }}: is a unit of work.
-
-- <Task>,:My Job:,
-  :Tâche: are units of work.
-  - :Not checked: is a second definition.
-
-***implementation reqs***
-
-- :Implementation: is built from this module alone.
-
-***functional specs***
-
-# entry-point
-:Implementation: has an entry point.
-""".replace("<Task>", ":Task:")
+"""Conformance tests of the functionality definition-items."""
 
 
-# conformance scenario names-not-concept-tokens of module-items:definition-items
-def test_names_not_concept_tokens(tmp_path):
-    res = read_module(str(tmp_path / "main.plain"), MAIN, [str(tmp_path)])
-
-    def f(c, item):
-        return (
-            "invalid-concept-name",
-            {"candidate": c},
-            {"file": "main.plain", "section": "definitions", "item": item},
+def test_names_not_concept_tokens(scenario):
+    result = scenario.read_text_of(
+        scenario.concepts(
+            '{% assign n = "Bad name" %}\n'
+            "***definitions***\n"
+            "\n"
+            "- :{{ n | code_variable }}: is a unit of work.\n"
+            "\n"
+            "- <Task>,:My Job:,\n"
+            "  :Tâche: are units of work.\n"
+            "  - :Not checked: is a second definition.\n"
+            "\n"
+            "***implementation reqs***\n"
+            "\n"
+            "- :Implementation: is built from this module alone.\n"
+            "\n"
+            "***functional specs***\n"
+            "\n"
+            "# entry-point\n"
+            ":Implementation: has an entry point.\n"
         )
-
-    exp = [f(":Bad name:", 1), f(":My Job:", 2), f(":Tâche:", 2)]
-    got = [(x.name, x.fields, x.about) for x in res.findings]
-    assert sorted(got, key=repr) == sorted(exp, key=repr), f"expected {exp}, got {got}"
+    )
+    name = "invalid-concept-name"
+    scenario.check_findings(
+        result,
+        [
+            scenario.finding(name, {"candidate": ":Bad name:"}, section="definitions", item=1),
+            scenario.finding(name, {"candidate": ":My Job:"}, section="definitions", item=2),
+            scenario.finding(name, {"candidate": ":Tâche:"}, section="definitions", item=2),
+        ],
+    )

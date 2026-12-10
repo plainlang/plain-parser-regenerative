@@ -1,114 +1,86 @@
-# conformance tests of cli:tests-folder-option
-import json
-import subprocess
-import sys
+"""Conformance tests of the functionality tests-folder-option."""
 
-CODE = "import sys; from plain_parser.cli import main; sys.exit(main(sys.argv[1:]))"
-
-MAIN = """***implementation reqs***
-
-- :Implementation: is built from this module alone.
-
-***functional specs***
-
-# entry-point
-:Implementation: has an entry point.
-"""
+SECOND = (
+    "---\nmodule: main\nfunc_id: entry-point\n---\n\n***conformance tests***\n\n# again\nIt runs again.\n\n***acceptance tests***\n"
+)
 
 
-def tf(sid, text):
-    return f"""---
-module: main
-func_id: entry-point
----
-
-***conformance tests***
-
-# {sid}
-{text}
-
-***acceptance tests***
-"""
+def scenario_ids(run):
+    functionality = run.document()["modules"][-1]["tree"]["functional specs"][0]
+    return [each["id"] for each in functionality["conformance_tests"]]
 
 
-def put(tmp_path, name, text):
-    p = tmp_path / name
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(text)
+def test_folder_option(scenario):
+    scenario.write_all({"main.plain": scenario.WELL_FORMED, "tests/main/entry-point.plain": scenario.TEST_FILE})
+    run = scenario.run("parse", "main.plain", "--tests-folder", "tests")
+    assert (run.code, run.err) == (0, "")
+    document = run.document()
+    assert document["test_plain_files"] == {"tests/main/entry-point.plain": {"module": "main", "func_id": "entry-point"}}
+    (found,) = document["modules"][0]["tree"]["functional specs"][0]["conformance_tests"]
+    assert set(found) == {"id", "text", "linked_resources"} and found["id"] == "runs"
 
 
-def run(tmp_path, files, args, config=None):
-    put(tmp_path, "main.plain", MAIN)
-    for n, t in files.items():
-        put(tmp_path, n, t)
-    if config is not None:
-        put(tmp_path, "config.yaml", config)
-    p = subprocess.run(
-        [sys.executable, "-c", CODE, "parse", "main.plain", *args],
-        cwd=tmp_path,
-        capture_output=True,
+def test_no_folder_reads_none(scenario):
+    scenario.write_all({"main.plain": scenario.WELL_FORMED, "tests/main/entry-point.plain": scenario.TEST_FILE})
+    run = scenario.run("parse", "main.plain")
+    assert (run.code, run.err) == (0, "")
+    assert run.document()["test_plain_files"] == {} and scenario_ids(run) == []
+
+
+def test_folder_from_config(scenario):
+    scenario.write_all(
+        {
+            "main.plain": scenario.WELL_FORMED,
+            "tests/main/entry-point.plain": scenario.TEST_FILE,
+            "config.yaml": "tests-folder: tests\n",
+        }
     )
-    out, err = p.stdout.decode(), p.stderr.decode()
-    assert p.returncode == 0, (p.returncode, out, err)
-    assert err == "", err
-    return json.loads(out)
+    run = scenario.run("parse", "main.plain")
+    assert list(run.document()["test_plain_files"]) == ["tests/main/entry-point.plain"]
 
 
-def scenarios(doc):
-    fs = doc["modules"][-1]["tree"]["functional specs"]
-    (e,) = [f for f in fs if f["id"] == "entry-point"]
-    return e["conformance_tests"]
+def test_folder_list_from_config(scenario):
+    scenario.write_all(
+        {
+            "main.plain": scenario.WELL_FORMED,
+            "tests/main/entry-point.plain": scenario.TEST_FILE,
+            "more/second.plain": SECOND,
+            "config.yaml": "tests-folder:\n  - tests\n  - more\n",
+        }
+    )
+    run = scenario.run("parse", "main.plain")
+    assert (run.code, run.err) == (0, "")
+    assert scenario_ids(run) == ["runs", "again"]
 
 
-T1 = {"tests/main/entry-point.plain": tf("runs", "It runs.")}
-T2 = {"more/second.plain": tf("again", "It runs again.")}
+def test_repeated_option(scenario):
+    scenario.write_all(
+        {
+            "main.plain": scenario.WELL_FORMED,
+            "tests/main/entry-point.plain": scenario.TEST_FILE,
+            "more/second.plain": SECOND,
+        }
+    )
+    run = scenario.run("parse", "main.plain", "--tests-folder", "more", "--tests-folder", "tests")
+    assert (run.code, run.err) == (0, "")
+    assert scenario_ids(run) == ["again", "runs"]
 
 
-# conformance scenario folder-option of cli:tests-folder-option
-def test_folder_option(tmp_path):
-    doc = run(tmp_path, T1, ["--tests-folder", "tests"])
-    assert doc["test_plain_files"] == {
-        "tests/main/entry-point.plain": {"module": "main", "func_id": "entry-point"}
-    }, doc
-    sc = scenarios(doc)
-    assert len(sc) == 1 and sc[0]["id"] == "runs", sc
-    assert set(sc[0]) == {"id", "text", "linked_resources"}, sc
+def test_option_replaces_config(scenario):
+    scenario.write_all(
+        {
+            "main.plain": scenario.WELL_FORMED,
+            "tests/main/entry-point.plain": scenario.TEST_FILE,
+            "other/x.plain": SECOND.replace("again", "elsewhere"),
+            "config.yaml": "tests-folder: other\n",
+        }
+    )
+    run = scenario.run("parse", "main.plain", "--tests-folder", "tests")
+    assert list(run.document()["test_plain_files"]) == ["tests/main/entry-point.plain"]
 
 
-# conformance scenario no-folder-reads-none of cli:tests-folder-option
-def test_no_folder_reads_none(tmp_path):
-    doc = run(tmp_path, T1, [])
-    assert doc["test_plain_files"] == {}, doc
-    assert scenarios(doc) == [], doc
-
-
-# conformance scenario folder-from-config of cli:tests-folder-option
-def test_folder_from_config(tmp_path):
-    doc = run(tmp_path, T1, [], config="tests-folder: tests\n")
-    assert list(doc["test_plain_files"]) == ["tests/main/entry-point.plain"], doc
-
-
-# conformance scenario folder-list-from-config of cli:tests-folder-option
-def test_folder_list_from_config(tmp_path):
-    doc = run(tmp_path, {**T1, **T2}, [], config="tests-folder:\n  - tests\n  - more\n")
-    assert [s["id"] for s in scenarios(doc)] == ["runs", "again"], doc
-
-
-# conformance scenario repeated-option of cli:tests-folder-option
-def test_repeated_option(tmp_path):
-    doc = run(tmp_path, {**T1, **T2}, ["--tests-folder", "more", "--tests-folder", "tests"])
-    assert [s["id"] for s in scenarios(doc)] == ["again", "runs"], doc
-
-
-# conformance scenario option-replaces-config of cli:tests-folder-option
-def test_option_replaces_config(tmp_path):
-    files = {**T1, "other/x.plain": tf("elsewhere", "It runs elsewhere.")}
-    doc = run(tmp_path, files, ["--tests-folder", "tests"], config="tests-folder: other\n")
-    assert list(doc["test_plain_files"]) == ["tests/main/entry-point.plain"], doc
-
-
-# conformance scenario empty-option-not-given of cli:tests-folder-option
-def test_empty_option_not_given(tmp_path):
-    doc = run(tmp_path, T1, ["--tests-folder", ""])
-    assert doc["test_plain_files"] == {}, doc
-    assert scenarios(doc) == [], doc
+def test_empty_option_not_given(scenario):
+    scenario.write_all({"main.plain": scenario.WELL_FORMED, "tests/main/entry-point.plain": scenario.TEST_FILE})
+    run = scenario.run("parse", "main.plain", "--tests-folder", "")
+    assert (run.code, run.err) == (0, "")
+    assert run.document()["test_plain_files"] == {} and scenario_ids(run) == []

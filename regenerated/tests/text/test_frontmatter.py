@@ -1,92 +1,76 @@
-# conformance tests of text:frontmatter
-from plain_parser import read_module
+"""Conformance tests of the functionality frontmatter."""
 
-WF = (
-    "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
-    "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n"
+BODY = (
+    "***implementation reqs***\n"
+    "\n"
+    "- :Implementation: is built from this module alone.\n"
+    "\n"
+    "***functional specs***\n"
+    "\n"
+    "# entry-point\n"
+    ":Implementation: has an entry point.\n"
 )
 
 
-def _read(tmp_path, text):
-    return read_module(str(tmp_path / "main.plain"), text, [str(tmp_path)])
+def test_empty_frontmatter(scenario):
+    result = scenario.read_text_of("---\n---\n" + BODY)
+    scenario.check_text(result, "\n\n" + BODY)
+    scenario.check_findings(result, [])
 
 
-def _f(res):
-    # `from` fields (yaml_error) are asserted by presence alone
-    out = []
-    for f in res.findings:
-        fields = dict(f.fields)
-        if f.name == "frontmatter-not-yaml":
-            assert "yaml_error" in fields, f
-            del fields["yaml_error"]
-        out.append((f.name, fields, f.about))
-    return out
+def test_blank_lines_before_frontmatter(scenario):
+    result = scenario.read_text_of("\n\n---\ndescription: The source module.\n---\n" + BODY)
+    scenario.check_text(result, "\n" * 5 + BODY)
+    scenario.check_findings(result, [])
 
 
-def _lines(t):
-    return [l.rstrip(" \t") for l in t.splitlines()]
+def test_scalars_are_text(scenario):
+    result = scenario.read_text_of("---\nplain: 0.4\ndescription: yes\ncount: !!int 3\n---\n" + BODY)
+    scenario.check_frontmatter(result, {"plain": "0.4", "description": "yes", "count": "3"})
+    scenario.check_findings(result, [])
 
 
-# conformance scenario empty-frontmatter of text:frontmatter
-def test_empty_frontmatter(tmp_path):
-    res = _read(tmp_path, "---\n---\n" + WF)
-    assert res.findings == []
-    assert _lines(res.text) == _lines("\n\n" + WF)
+def test_frontmatter_not_liquid(scenario):
+    result = scenario.read_text_of("---\ndescription: Uses {{ name }} in text.\n---\n" + BODY)
+    scenario.check_frontmatter(result, {"description": "Uses {{ name }} in text."})
+    scenario.check_findings(result, [])
 
 
-# conformance scenario blank-lines-before-frontmatter of text:frontmatter
-def test_blank_lines_before_frontmatter(tmp_path):
-    res = _read(tmp_path, "\n\n---\ndescription: The source module.\n---\n" + WF)
-    assert res.findings == []
-    assert _lines(res.text) == _lines("\n" * 5 + WF)
+def test_dashes_in_body_are_not_frontmatter(scenario):
+    text = BODY + "\n---\n\nNotes.\n\n---\n\nMore.\n"
+    result = scenario.read_text_of(text)
+    scenario.check_text(result, text)
+    scenario.check_findings(result, [])
 
 
-# conformance scenario scalars-are-text of text:frontmatter
-def test_scalars_are_text(tmp_path):
-    res = _read(tmp_path, "---\nplain: 0.4\ndescription: yes\ncount: !!int 3\n---\n" + WF)
-    assert res.findings == []
-    assert res.frontmatter == {"plain": "0.4", "description": "yes", "count": "3"}
+def test_invalid_yaml(scenario):
+    result = scenario.read_text_of("---\ndescription: [unclosed\n---\n" + BODY)
+    scenario.check_findings(
+        result, [{"name": "frontmatter-not-yaml", "fields": {}, "about": {"file": "main.plain"}}]
+    )
 
 
-# conformance scenario frontmatter-not-liquid of text:frontmatter
-def test_frontmatter_not_liquid(tmp_path):
-    res = _read(tmp_path, "---\ndescription: Uses {{ name }} in text.\n---\n" + WF)
-    assert res.findings == []
-    assert res.frontmatter == {"description": "Uses {{ name }} in text."}
+def test_duplicate_key(scenario):
+    result = scenario.read_text_of("---\ndescription: The source module.\ndescription: Again.\n---\n" + BODY)
+    scenario.check_findings(
+        result, [{"name": "frontmatter-not-yaml", "fields": {}, "about": {"file": "main.plain"}}]
+    )
 
 
-# conformance scenario dashes-in-body-are-not-frontmatter of text:frontmatter
-def test_dashes_in_body(tmp_path):
-    text = WF + "\n---\n\nNotes.\n\n---\n\nMore.\n"
-    res = _read(tmp_path, text)
-    assert res.findings == []
-    assert _lines(res.text) == _lines(text)
+def test_frontmatter_not_mapping(scenario):
+    result = scenario.read_text_of("---\n- requires\n- base\n---\n" + BODY)
+    scenario.check_findings(
+        result, [{"name": "frontmatter-not-mapping", "fields": {}, "about": {"file": "main.plain"}}]
+    )
 
 
-# conformance scenario invalid-yaml of text:frontmatter
-def test_invalid_yaml(tmp_path):
-    res = _read(tmp_path, "---\ndescription: [unclosed\n---\n" + WF)
-    assert _f(res) == [("frontmatter-not-yaml", {}, {"file": "main.plain"})], res.findings
-
-
-# conformance scenario duplicate-key of text:frontmatter
-def test_duplicate_key(tmp_path):
-    res = _read(tmp_path, "---\ndescription: The source module.\ndescription: Again.\n---\n" + WF)
-    assert _f(res) == [("frontmatter-not-yaml", {}, {"file": "main.plain"})], res.findings
-
-
-# conformance scenario frontmatter-not-mapping of text:frontmatter
-def test_frontmatter_not_mapping(tmp_path):
-    res = _read(tmp_path, "---\n- requires\n- base\n---\n" + WF)
-    assert _f(res) == [("frontmatter-not-mapping", {}, {"file": "main.plain"})], res.findings
-
-
-# conformance scenario base64-and-invalid-yaml of text:frontmatter
-def test_base64_and_invalid_yaml(tmp_path):
-    text = ("---\ndescription: [unclosed\n---\n" + WF)[:-1] + " " + "A" * 8192 + "\n"
-    res = _read(tmp_path, text)
-    got = sorted(_f(res), key=lambda x: x[0])
-    assert got == [
-        ("base64-data-in-plain-file", {"length": 8192}, {"file": "main.plain"}),
-        ("frontmatter-not-yaml", {}, {"file": "main.plain"}),
-    ], res.findings
+def test_base64_and_invalid_yaml(scenario):
+    text = "---\ndescription: [unclosed\n---\n" + BODY[:-1] + " " + "A" * 8192 + "\n"
+    result = scenario.read_text_of(text)
+    scenario.check_findings(
+        result,
+        [
+            {"name": "base64-data-in-plain-file", "fields": {"length": 8192}, "about": {"file": "main.plain"}},
+            {"name": "frontmatter-not-yaml", "fields": {}, "about": {"file": "main.plain"}},
+        ],
+    )

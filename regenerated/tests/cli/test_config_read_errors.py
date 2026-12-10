@@ -1,81 +1,46 @@
-# conformance tests of cli:config-read-errors
-import subprocess
-import sys
+"""Conformance tests of the functionality config-read-errors."""
 
-WF = """***implementation reqs***
-
-- :Implementation: is built from this module alone.
-
-***functional specs***
-
-# entry-point
-:Implementation: has an entry point.
-"""
-MAIN_REQ = "---\nrequires:\n  - base\n---\n" + WF
-BASE = """***implementation reqs***
-
-- :Implementation: follows the base rule.
-
-***functional specs***
-
-# base-step
-:Implementation: does the base step.
-"""
-
-CODE = "import sys; from plain_parser.cli import main; sys.exit(main(sys.argv[1:]))"
+WITH_BASE = "---\nrequires:\n  - base\n---\n"
+BASE = (
+    "***implementation reqs***\n\n- :Implementation: follows the base rule.\n\n"
+    "***functional specs***\n\n# base-step\n:Implementation: does the base step.\n"
+)
+NOT_READABLE = "[config-file-not-readable]"
 
 
-def run(cwd, *args):
-    p = subprocess.run([sys.executable, "-c", CODE, *args], cwd=cwd, capture_output=True)
-    return p.returncode, p.stdout.decode(), p.stderr.decode()
+def project(scenario, config):
+    scenario.write_all(
+        {"proj/main.plain": WITH_BASE + scenario.WELL_FORMED, "lib/base.plain": BASE, "proj/config.yaml": config}
+    )
+    return scenario.run("parse", "proj/main.plain")
 
 
-def put(root, rel, data):
-    f = root / rel
-    f.parent.mkdir(parents=True, exist_ok=True)
-    if isinstance(data, str):
-        data = data.encode()
-    f.write_bytes(data)
+def test_config_not_yaml(scenario):
+    run = project(scenario, "a: [\n")
+    assert (run.code, run.out) == (2, b"")
+    assert run.err.rstrip("\n").endswith(NOT_READABLE)
 
 
-def expect_usage_error(res, empty_out=True):
-    code, out, err = res
-    assert code == 2, (code, out, err)
-    assert err.rstrip("\n").endswith("[config-file-not-readable]"), err
-    if empty_out:
-        assert out == "", out
+def test_config_not_mapping(scenario):
+    run = project(scenario, "- a\n- b\n")
+    assert run.code == 2 and run.err.rstrip("\n").endswith(NOT_READABLE)
 
 
-def project(tmp_path, config):
-    put(tmp_path, "proj/main.plain", MAIN_REQ)
-    put(tmp_path, "lib/base.plain", BASE)
-    put(tmp_path, "proj/config.yaml", config)
-    return run(tmp_path, "parse", "proj/main.plain")
+def test_config_not_utf8(scenario):
+    run = project(scenario, b"template-dir: \xff\n")
+    assert (run.code, run.out) == (2, b"")
+    assert run.err.rstrip("\n").endswith(NOT_READABLE)
 
 
-# conformance scenario config-not-yaml of cli:config-read-errors
-def test_config_not_yaml(tmp_path):
-    expect_usage_error(project(tmp_path, "a: [\n"))
+def test_duplicate_key(scenario):
+    scenario.write_all(
+        {"main.plain": scenario.WELL_FORMED, "config.yaml": "template-dir: lib\ntemplate-dir: other\n"}
+    )
+    run = scenario.run("parse", "main.plain")
+    assert run.code == 2 and run.err.rstrip("\n").endswith(NOT_READABLE)
 
 
-# conformance scenario config-not-mapping of cli:config-read-errors
-def test_config_not_mapping(tmp_path):
-    expect_usage_error(project(tmp_path, "- a\n- b\n"), empty_out=False)
-
-
-# conformance scenario config-not-utf8 of cli:config-read-errors
-def test_config_not_utf8(tmp_path):
-    expect_usage_error(project(tmp_path, b"template-dir: \xff\n"))
-
-
-# conformance scenario duplicate-key of cli:config-read-errors
-def test_duplicate_key(tmp_path):
-    put(tmp_path, "main.plain", WF)
-    put(tmp_path, "config.yaml", "template-dir: lib\ntemplate-dir: other\n")
-    expect_usage_error(run(tmp_path, "parse", "main.plain"), empty_out=False)
-
-
-# acceptance scenario config-before-entry of cli:config-read-errors
-def test_config_before_entry(tmp_path):
-    put(tmp_path, "config.yaml", "a: [\n")
-    expect_usage_error(run(tmp_path, "parse", "missing.plain"), empty_out=False)
+def test_config_before_entry(scenario):
+    scenario.write("config.yaml", "a: [\n")
+    run = scenario.run("parse", "missing.plain")
+    assert run.code == 2 and run.err.rstrip("\n").endswith(NOT_READABLE)

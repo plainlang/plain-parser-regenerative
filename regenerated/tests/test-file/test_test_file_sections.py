@@ -1,71 +1,57 @@
-# conformance tests of test-file:test-file-sections
-from plain_parser import read_test_file
+"""Conformance tests of the functionality test-file-sections."""
 
-P = "tests/main/entry-point.plain"
-FRONT = "---\nmodule: main\nfunc_id: entry-point\n---\n"
-WELL = FRONT + "\n***conformance tests***\n\n# runs\nIt runs.\n\n***acceptance tests***\n"
+CONFORMANCE = "conformance tests"
+ACCEPTANCE = "acceptance tests"
 
 
-def _run(tmp_path, text):
-    res = read_test_file(P, text, [str(tmp_path)])
-    found = sorted(((f.name, f.fields, f.about) for f in res.findings), key=repr)
-    return res, found
+def test_empty_sections(scenario):
+    result = scenario.read_text_of(
+        scenario.FRONTMATTER + "\n***conformance tests***   \t\n\n***acceptance tests***\n"
+    )
+    scenario.check_result(result, {"conformance tests": [], "acceptance tests": []})
+    scenario.check_findings(result, [])
 
 
-def _expect(found, exp):
-    exp = sorted(exp, key=repr)
-    assert found == exp, f"expected {exp}, got {found}"
+def test_invalid_section(scenario):
+    result = scenario.read_text_of(
+        scenario.FRONTMATTER + "\n***conformance tests***\n\n# runs\nIt runs.\n\n***acceptence tests***\n"
+    )
+    scenario.check_findings(
+        result,
+        [scenario.finding("unknown-test-file-section", {"raw": "***acceptence tests***"}, section=CONFORMANCE)],
+    )
+    scenario.check_part(result, "conformance tests", None)
+    scenario.check_part(result, "acceptance tests", None)
 
 
-# conformance scenario empty-sections of test-file:test-file-sections
-def test_empty_sections(tmp_path):
-    text = FRONT + "\n***conformance tests***   \t\n\n***acceptance tests***\n"
-    res, found = _run(tmp_path, text)
-    _expect(found, [])
-    assert res.conformance_tests == [] and res.acceptance_tests == [], (
-        res.conformance_tests, res.acceptance_tests)
+def test_duplicate_section(scenario):
+    result = scenario.read_text_of(scenario.WELL_FORMED + "\n***conformance tests***\n")
+    scenario.check_findings(
+        result, [scenario.finding("duplicate-test-file-section", {"heading": CONFORMANCE}, section=ACCEPTANCE)]
+    )
 
 
-# conformance scenario invalid-section of test-file:test-file-sections
-def test_invalid_section(tmp_path):
-    text = FRONT + "\n***conformance tests***\n\n# runs\nIt runs.\n\n***acceptence tests***\n"
-    res, found = _run(tmp_path, text)
-    _expect(found, [("unknown-test-file-section", {"raw": "***acceptence tests***"},
-                     {"file": P, "section": "conformance tests"})])
-    assert res.conformance_tests is None and res.acceptance_tests is None
+def test_acceptance_before_conformance(scenario):
+    result = scenario.read_text_of(scenario.FRONTMATTER + "\n***acceptance tests***\n\n***conformance tests***\n")
+    scenario.check_findings(result, [scenario.finding("test-file-sections-out-of-order")])
 
 
-# conformance scenario duplicate-section of test-file:test-file-sections
-def test_duplicate_section(tmp_path):
-    _, found = _run(tmp_path, WELL + "\n***conformance tests***\n")
-    _expect(found, [("duplicate-test-file-section", {"heading": "conformance tests"},
-                     {"file": P, "section": "acceptance tests"})])
+def test_missing_acceptance_section(scenario):
+    result = scenario.read_text_of(scenario.FRONTMATTER + "\n***conformance tests***\n\n# runs\nIt runs.\n")
+    scenario.check_findings(result, [scenario.finding("missing-test-file-section", {"heading": ACCEPTANCE})])
 
 
-# conformance scenario acceptance-before-conformance of test-file:test-file-sections
-def test_acceptance_before_conformance(tmp_path):
-    text = FRONT + "\n***acceptance tests***\n\n***conformance tests***\n"
-    _, found = _run(tmp_path, text)
-    _expect(found, [("test-file-sections-out-of-order", {}, {"file": P})])
+def test_frontmatter_only(scenario):
+    result = scenario.read_text_of("---\nmodule: main\nfunc_id: entry-point\n---\n")
+    scenario.check_findings(
+        result,
+        [
+            scenario.finding("missing-test-file-section", {"heading": CONFORMANCE}),
+            scenario.finding("missing-test-file-section", {"heading": ACCEPTANCE}),
+        ],
+    )
 
 
-# conformance scenario missing-acceptance-section of test-file:test-file-sections
-def test_missing_acceptance_section(tmp_path):
-    text = FRONT + "\n***conformance tests***\n\n# runs\nIt runs.\n"
-    _, found = _run(tmp_path, text)
-    _expect(found, [("missing-test-file-section", {"heading": "acceptance tests"},
-                     {"file": P})])
-
-
-# conformance scenario frontmatter-only of test-file:test-file-sections
-def test_frontmatter_only(tmp_path):
-    _, found = _run(tmp_path, FRONT)
-    _expect(found, [("missing-test-file-section", {"heading": "conformance tests"}, {"file": P}),
-                    ("missing-test-file-section", {"heading": "acceptance tests"}, {"file": P})])
-
-
-# acceptance scenario acceptance-section-only of test-file:test-file-sections
-def test_acceptance_section_only(tmp_path):
-    text = FRONT + "\n***acceptance tests***\n\n# runs\nIt runs.\n"
-    _, found = _run(tmp_path, text)
-    _expect(found, [("test-file-sections-out-of-order", {}, {"file": P})])
+def test_acceptance_section_only(scenario):
+    result = scenario.read_text_of(scenario.FRONTMATTER + "\n***acceptance tests***\n\n# runs\nIt runs.\n")
+    scenario.check_findings(result, [scenario.finding("test-file-sections-out-of-order")])

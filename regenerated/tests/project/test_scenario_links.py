@@ -1,173 +1,137 @@
-# conformance tests of project:scenario-links
-from plain_parser import read_project
+"""Conformance tests of the functionality scenario-links."""
 
-WF = """***implementation reqs***
-
-- :Implementation: is built from this module alone.
-
-***functional specs***
-
-# entry-point
-:Implementation: has an entry point.
-"""
-
-HEADER = "---\nmodule: main\nfunc_id: entry-point\n---\n\n***conformance tests***\n\n"
+HEAD = "---\nmodule: main\nfunc_id: entry-point\n---\n\n***conformance tests***\n\n"
+ALONE = "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
 
 
-def tf(body):
-    return HEADER + body + "\n***acceptance tests***\n"
-
-
-def run(tmp_path, files):
-    for name, text in files.items():
-        p = tmp_path / name
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text)
-    dirs = [str(tmp_path)]
-    res = read_project(str(tmp_path / "main.plain"), dirs, [str(tmp_path / "tests")], False, False)
-    return res, dirs
-
-
-def finds(res):
-    return sorted(((f.name, f.fields, f.about) for f in res.findings), key=repr)
-
-
-TF = "tests/main/entry-point.plain"
-TEST_FILES = [{"name": TF, "module": "main", "func_id": "entry-point"}]
-
-
-# conformance scenario scenario-link-in-resource-map of project:scenario-links
-def test_scenario_link_in_resource_map(tmp_path):
-    res, _ = run(
-        tmp_path,
+def test_scenario_link_in_resource_map(scenario):
+    scenario.write_all(
         {
-            "main.plain": WF,
+            "main.plain": scenario.WELL_FORMED,
             "notes.md": "Notes.\n",
-            TF: tf("# runs\nIt reads [the notes](notes.md).\n"),
-        },
-    )
-    assert res.findings == [], res.findings
-    fs = res.modules[0]["tree"]["functional specs"][0]
-    assert res.modules[0]["name"] == "main"
-    assert fs["id"] == "entry-point", fs
-    assert fs["conformance_tests"] == [
-        {
-            "id": "runs",
-            "text": "It reads `[resource]the notes`.",
-            "linked_resources": [{"text": "the notes", "target": "notes.md"}],
+            "tests/main/entry-point.plain": HEAD + "# runs\nIt reads [the notes](notes.md).\n\n***acceptance tests***\n",
         }
-    ], fs["conformance_tests"]
-    assert res.test_files == TEST_FILES, res.test_files
-    assert res.resources == {"notes.md": {"path": "notes.md"}}, res.resources
-
-
-# conformance scenario one-file-from-three-places of project:scenario-links
-def test_one_file_from_three_places(tmp_path):
-    main = """***definitions***
-
-- :Task: is described in [the notes](notes.md).
-
-***implementation reqs***
-
-- :Implementation: is built from this module alone.
-
-***functional specs***
-
-# entry-point
-:Implementation: has an entry point that runs each :Task:, see [the notes](notes.md).
-"""
-    res, _ = run(
-        tmp_path,
+    )
+    result = scenario.project("main.plain", tests=["tests"])
+    scenario.check_result(
+        result,
         {
-            "main.plain": main,
-            "notes.md": "Notes.\n",
-            TF: tf("# runs\nIt reads [the notes](notes.md).\n"),
+            "modules": [
+                {
+                    "name": "main",
+                    "tree": {
+                        "functional specs": [
+                            {
+                                "id": "entry-point",
+                                "conformance_tests": [
+                                    {
+                                        "id": "runs",
+                                        "text": "It reads `[resource]the notes`.",
+                                        "linked_resources": [{"text": "the notes", "target": "notes.md"}],
+                                    }
+                                ],
+                            }
+                        ]
+                    },
+                }
+            ],
+            "test files": [{"name": "tests/main/entry-point.plain", "module": "main", "func_id": "entry-point"}],
+            "resources": {"notes.md": {"path": "notes.md"}},
+            "findings": [],
         },
     )
-    assert res.findings == [], res.findings
-    assert [m["name"] for m in res.modules] == ["main"], res.modules
-    assert res.test_files == TEST_FILES, res.test_files
-    assert res.resources == {"notes.md": {"path": "notes.md"}}, res.resources
 
 
-# conformance scenario missing-scenario-link of project:scenario-links
-def test_missing_scenario_link(tmp_path):
-    res, dirs = run(
-        tmp_path,
+def test_one_file_from_three_places(scenario):
+    scenario.write_all(
         {
-            "main.plain": WF,
+            "main.plain": "***definitions***\n\n- <Task> is described in [the notes](notes.md).\n\n"
+            + ALONE
+            + "***functional specs***\n\n# entry-point\n:Implementation: has an entry point that runs each <Task>, see [the notes](notes.md).\n",
+            "notes.md": "Notes.\n",
+            "tests/main/entry-point.plain": HEAD + "# runs\nIt reads [the notes](notes.md).\n\n***acceptance tests***\n",
+        }
+    )
+    result = scenario.project("main.plain", tests=["tests"])
+    scenario.check_result(
+        result,
+        {
+            "modules": [{"name": "main"}],
+            "test files": [{"name": "tests/main/entry-point.plain", "module": "main", "func_id": "entry-point"}],
+            "resources": {"notes.md": {"path": "notes.md"}},
+            "findings": [],
+        },
+    )
+    assert list(result.resources) == ["notes.md"]
+
+
+def test_missing_scenario_link(scenario):
+    scenario.write_all(
+        {
+            "main.plain": scenario.WELL_FORMED,
             "tests/main/notes.md": "Notes.\n",
             "notes2.md": "Notes.\n",
-            TF: tf("# runs\nIt reads [the notes](notes.md).\n\n# odd\nIt reads [a`b](notes2.md).\n"),
-        },
+            "tests/main/entry-point.plain": HEAD
+            + "# runs\nIt reads [the notes](notes.md).\n\n# odd\nIt reads [a`b](notes2.md).\n\n***acceptance tests***\n",
+        }
     )
-    exp = sorted(
+    result = scenario.project("main.plain", tests=["tests"])
+    file = "tests/main/entry-point.plain"
+    scenario.check_findings(
+        result,
         [
-            (
+            scenario.finding(
                 "link-target-not-found",
-                {"target": "notes.md", "directories": dirs, "file": TF, "scenario_id": "runs"},
-                {"file": TF, "section": "conformance tests", "scenario_id": "runs"},
+                {"target": "notes.md", "directories": scenario.dirs_given, "file": file, "scenario_id": "runs"},
+                file=file,
+                section="conformance tests",
+                scenario_id="runs",
             ),
-            (
+            scenario.finding(
                 "link-text-empty-or-not-plain",
-                {"target": "notes2.md", "file": TF, "scenario_id": "odd"},
-                {"file": TF, "section": "conformance tests", "scenario_id": "odd"},
+                {"target": "notes2.md", "file": file, "scenario_id": "odd"},
+                file=file,
+                section="conformance tests",
+                scenario_id="odd",
             ),
         ],
-        key=repr,
     )
-    assert finds(res) == exp, (finds(res), exp)
 
 
-MAIN_LINK = """***implementation reqs***
-
-- :Implementation: is built from this module alone.
-
-***functional specs***
-
-# entry-point
-:Implementation: has an entry point, see [the notes](notes.md).
-"""
-
-
-# conformance scenario scenario-text-for-another-target of project:scenario-links
-def test_scenario_text_for_another_target(tmp_path):
-    res, _ = run(
-        tmp_path,
+def test_scenario_text_for_another_target(scenario):
+    scenario.write_all(
         {
-            "main.plain": MAIN_LINK,
+            "main.plain": ALONE
+            + "***functional specs***\n\n# entry-point\n:Implementation: has an entry point, see [the notes](notes.md).\n",
             "notes.md": "Notes.\n",
             "other.md": "Other notes.\n",
-            TF: tf("# runs\nIt reads [the notes](other.md).\n"),
-        },
+            "tests/main/entry-point.plain": HEAD + "# runs\nIt reads [the notes](other.md).\n\n***acceptance tests***\n",
+        }
     )
-    about = {"file": "main.plain"}
-    exp = sorted(
+    result = scenario.project("main.plain", tests=["tests"])
+    scenario.check_findings(
+        result,
         [
-            ("same-link-text-for-two-files", {"text": "the notes", "target": "notes.md"}, about),
-            ("same-link-text-for-two-files", {"text": "the notes", "target": "other.md"}, about),
+            scenario.finding("same-link-text-for-two-files", {"text": "the notes", "target": "notes.md"}),
+            scenario.finding("same-link-text-for-two-files", {"text": "the notes", "target": "other.md"}),
         ],
-        key=repr,
     )
-    assert finds(res) == exp, (finds(res), exp)
 
 
-# conformance scenario scenario-target-under-second-text of project:scenario-links
-def test_scenario_target_under_second_text(tmp_path):
-    res, _ = run(
-        tmp_path,
+def test_scenario_target_under_second_text(scenario):
+    scenario.write_all(
         {
-            "main.plain": MAIN_LINK,
+            "main.plain": ALONE
+            + "***functional specs***\n\n# entry-point\n:Implementation: has an entry point, see [the notes](notes.md).\n",
             "notes.md": "Notes.\n",
-            TF: tf("# runs\nIt reads [the other notes](notes.md).\n"),
-        },
+            "tests/main/entry-point.plain": HEAD + "# runs\nIt reads [the other notes](notes.md).\n\n***acceptance tests***\n",
+        }
     )
-    about = {"file": "main.plain"}
-    exp = sorted(
+    result = scenario.project("main.plain", tests=["tests"])
+    scenario.check_findings(
+        result,
         [
-            ("same-file-under-two-link-texts", {"text": "the notes", "target": "notes.md"}, about),
-            ("same-file-under-two-link-texts", {"text": "the other notes", "target": "notes.md"}, about),
+            scenario.finding("same-file-under-two-link-texts", {"text": "the notes", "target": "notes.md"}),
+            scenario.finding("same-file-under-two-link-texts", {"text": "the other notes", "target": "notes.md"}),
         ],
-        key=repr,
     )
-    assert finds(res) == exp, (finds(res), exp)

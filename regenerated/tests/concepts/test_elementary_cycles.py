@@ -1,33 +1,22 @@
-# conformance tests of concepts:elementary-cycles
-from plain_parser import read_project
+"""Conformance tests of the functionality elementary-cycles."""
 
-TEXT = """***definitions***
-
-- :Board: holds a :Lane:.
-
-- :Lane:, :Card: hold a :Task:.
-
-- :Task: sits on a :Card: on a :Board:.
-
-***implementation reqs***
-
-- :Implementation: is built from this module alone.
-
-***functional specs***
-
-# entry-point
-:Implementation: has an entry point.
-"""
+TAIL = "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n"
 
 
-# conformance scenario cycles-ordered-from-earliest-concept of concepts:elementary-cycles
-def test_cycles_ordered_from_earliest_concept(tmp_path):
-    (tmp_path / "main.plain").write_text(TEXT)
-    res = read_project(str(tmp_path / "main.plain"), [str(tmp_path)], [], False, False)
-    got = [(f.name, f.fields, f.about) for f in res.findings]
-    exp = [(
-        "circular-definitions",
-        {"count": 2, "cycles": [":Board: -> :Lane: -> :Task: -> :Board:", ":Card: -> :Task: -> :Card:"]},
-        {"file": "main.plain"},
-    )]
-    assert got == exp, f"expected {exp}, got {got}"
+def test_cycles_ordered_from_earliest_concept(scenario):
+    scenario.write(
+        "main.plain",
+        "***definitions***\n\n"
+        "- <Board> holds a <Lane>.\n\n"
+        "- <Lane>, <Card> hold a <Task>.\n\n"
+        "- <Task> sits on a <Card> on a <Board>.\n\n" + TAIL,
+    )
+    scenario.check_findings(
+        scenario.project("main.plain"),
+        [
+            scenario.finding(
+                "circular-definitions",
+                {"count": 2, "cycles": ["<Board> -> <Lane> -> <Task> -> <Board>", "<Card> -> <Task> -> <Card>"]},
+            )
+        ],
+    )

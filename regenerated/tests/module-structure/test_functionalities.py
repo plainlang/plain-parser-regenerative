@@ -1,142 +1,222 @@
-# conformance tests of module-structure:functionalities
-from plain_parser import read_module
+"""Conformance tests of the functionality functionalities."""
 
-IMPL = "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
-FS = "***functional specs***\n\n"
-EP = "# entry-point\n:Implementation: has an entry point.\n"
-F = "functional specs"
-I = "implementation reqs"
+HEAD = "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
+ENTRY = "# entry-point\n:Implementation: has an entry point.\n"
+FS = "functional specs"
 
 
-def _read(tmp_path, text):
-    return read_module(str(tmp_path / "main.plain"), text, [str(tmp_path)])
+def functionality(func_id, markdown):
+    return {
+        "id": func_id,
+        "markdown": markdown,
+        "linked_resources": [],
+        "conformance_tests": [],
+        "acceptance_tests": [],
+    }
 
 
-def _found(res):
-    return sorted(
-        (f.name, sorted(f.fields.items()), sorted(f.about.items())) for f in res.findings
+def test_liquid_writes_functionality(scenario):
+    result = scenario.read_text_of(
+        '{% assign second = "step-2" %}{% assign third = "step-3" %}\n'
+        + HEAD
+        + "***functional specs***\n"
+        "\n"
+        + ENTRY
+        + "\n"
+        "# {{ second }}\n"
+        ":Implementation: does the second step.\n"
+        "\n"
+        "# {{ third | code_variable }}\n"
+        ":Implementation: does the third step.\n"
+    )
+    scenario.check_tree(
+        result,
+        [
+            functionality("entry-point", ":Implementation: has an entry point."),
+            functionality("step-2", ":Implementation: does the second step."),
+            functionality("step-3", ":Implementation: does the third step."),
+        ],
+        section=FS,
+    )
+    scenario.check_findings(result, [])
+
+
+def test_heading_outside_functional_specs(scenario):
+    result = scenario.read_text_of(
+        "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
+        "# entry-point\n\n"
+        "***functional specs***\n\n" + ENTRY
+    )
+    scenario.check_findings(
+        result,
+        [scenario.finding("heading-outside-functional-specs", {"raw": "entry-point"}, section="implementation reqs")],
     )
 
 
-def _f(name, fields, **about):
-    about["file"] = "main.plain"
-    return (name, sorted(fields.items()), sorted(about.items()))
-
-
-def _step(i, text):
-    return {"id": i, "markdown": text, "linked_resources": [],
-            "conformance_tests": [], "acceptance_tests": []}
-
-
-# conformance scenario liquid-writes-functionality of module-structure:functionalities
-def test_liquid_writes_functionality(tmp_path):
-    text = (
-        '{% assign second = "step-2" %}{% assign third = "step-3" %}\n' + IMPL + FS + EP
-        + "\n# {{ second }}\n:Implementation: does the second step.\n"
-        + "\n# {{ third | code_variable }}\n:Implementation: does the third step.\n"
+def test_heading_level_two(scenario):
+    result = scenario.read_text_of(HEAD + "***functional specs***\n\n## entry-point\n:Implementation: has an entry point.\n")
+    scenario.check_findings(
+        result, [scenario.finding("heading-not-level-one", {"level": 2, "raw": "entry-point"}, section=FS)]
     )
-    res = _read(tmp_path, text)
-    assert res.findings == []
-    assert res.tree[F] == [
-        _step("entry-point", ":Implementation: has an entry point."),
-        _step("step-2", ":Implementation: does the second step."),
-        _step("step-3", ":Implementation: does the third step."),
-    ]
 
 
-# conformance scenario heading-outside-functional-specs of module-structure:functionalities
-def test_heading_outside_functional_specs(tmp_path):
-    res = _read(tmp_path, IMPL + "# entry-point\n\n" + FS + EP)
-    assert _found(res) == [_f("heading-outside-functional-specs", {"raw": "entry-point"}, section=I)]
+def test_invalid_func_id(scenario):
+    result = scenario.read_text_of(HEAD + "***functional specs***\n\n# Entry_Point\n:Implementation: has an entry point.\n")
+    scenario.check_findings(result, [scenario.finding("invalid-func-id", {"raw": "Entry_Point"}, section=FS)])
 
 
-# conformance scenario heading-level-two of module-structure:functionalities
-def test_heading_level_two(tmp_path):
-    res = _read(tmp_path, IMPL + FS + "## entry-point\n:Implementation: has an entry point.\n")
-    assert _found(res) == [
-        _f("heading-not-level-one", {"level": 2, "raw": "entry-point"}, section=F)]
-
-
-# conformance scenario invalid-func-id of module-structure:functionalities
-def test_invalid_func_id(tmp_path):
-    res = _read(tmp_path, IMPL + FS + "# Entry_Point\n:Implementation: has an entry point.\n")
-    assert _found(res) == [_f("invalid-func-id", {"raw": "Entry_Point"}, section=F)]
-
-
-# conformance scenario functionality-without-body of module-structure:functionalities
-def test_functionality_without_body(tmp_path):
-    res = _read(tmp_path, IMPL + FS + "# entry-point\n\n# second-step\n:Implementation: has a second step.\n")
-    assert _found(res) == [
-        _f("functionality-without-body", {"func_id": "entry-point"}, section=F, func_id="entry-point")]
-
-
-# conformance scenario setext-heading-in-body of module-structure:functionalities
-def test_setext_heading_in_body(tmp_path):
-    text = (
-        IMPL + FS + EP + "\nentry-point\n===========\n\n<details>\n# second-step\n"
-        ":Implementation: does a second step.\n# third-step\n\n<!--\n***test reqs***\n-->\n\n"
-        "<details>\n<summary>Example</summary>\n```plain\n# fourth-step\n```\n</details>\n\n"
-        "```\n# not-a-step\n```\n"
+def test_functionality_without_body(scenario):
+    result = scenario.read_text_of(
+        HEAD + "***functional specs***\n\n# entry-point\n\n# second-step\n:Implementation: has a second step.\n"
     )
-    res = _read(tmp_path, text)
-    a = dict(section=F, func_id="entry-point")
-    assert _found(res) == sorted([
-        _f("underlined-heading", {"raw": "entry-point"}, **a),
-        _f("line-inside-html-block", {}, **a),
-        _f("line-inside-html-block", {}, **a),
-        _f("line-inside-html-block", {}, **a),
-    ])
+    scenario.check_findings(
+        result,
+        [scenario.finding("functionality-without-body", {"func_id": "entry-point"}, section=FS, func_id="entry-point")],
+    )
 
 
-# conformance scenario setext-heading-in-list-item of module-structure:functionalities
-def test_setext_heading_in_list_item(tmp_path):
-    text = ("***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
-            "  Title\n  -----\n\n" + FS + EP)
-    res = _read(tmp_path, text)
-    assert _found(res) == [_f("underlined-heading", {"raw": "Title"}, section=I, item=1)]
+SETEXT_BODY = """***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+entry-point
+===========
+
+<details>
+# second-step
+:Implementation: does a second step.
+# third-step
+
+<!--
+***test reqs***
+-->
+
+<details>
+<summary>Example</summary>
+```plain
+# fourth-step
+```
+</details>
+
+```
+# not-a-step
+```
+"""
 
 
-# conformance scenario setext-heading-outside-functional-specs of module-structure:functionalities
-def test_setext_heading_outside_functional_specs(tmp_path):
-    res = _read(tmp_path, IMPL + "entry-point\n===========\n\n" + FS + EP)
-    assert _found(res) == [_f("block-outside-functional-specs", {"raw": "entry-point"}, section=I)]
+def test_setext_heading_in_body(scenario):
+    result = scenario.read_text_of(SETEXT_BODY)
+    scenario.check_findings(
+        result,
+        [
+            scenario.finding("underlined-heading", {"raw": "entry-point"}, section=FS, func_id="entry-point"),
+            scenario.finding("line-inside-html-block", section=FS, func_id="entry-point"),
+            scenario.finding("line-inside-html-block", section=FS, func_id="entry-point"),
+            scenario.finding("line-inside-html-block", section=FS, func_id="entry-point"),
+        ],
+    )
 
 
-# conformance scenario duplicate-and-empty-body of module-structure:functionalities
-def test_duplicate_and_empty_body(tmp_path):
-    res = _read(tmp_path, IMPL + FS + "# entry-point\n\n" + EP + "\n- > A note.\n")
-    a = dict(section=F, func_id="entry-point")
-    assert _found(res) == sorted([
-        _f("duplicate-func-id", {"func_id": "entry-point"}, **a),
-        _f("functionality-without-body", {"func_id": "entry-point"}, **a),
-        _f("list-item-empty-or-starts-with-comment", {}, **a),
-    ])
+def test_setext_heading_in_list_item(scenario):
+    result = scenario.read_text_of(
+        "***implementation reqs***\n"
+        "\n"
+        "- :Implementation: is built from this module alone.\n"
+        "\n"
+        "  Title\n"
+        "  -----\n"
+        "\n"
+        "***functional specs***\n"
+        "\n" + ENTRY
+    )
+    scenario.check_findings(
+        result,
+        [scenario.finding("underlined-heading", {"raw": "Title"}, section="implementation reqs", item=1)],
+    )
 
 
-# conformance scenario fault-under-first-functionality of module-structure:functionalities
-def test_fault_under_first_functionality(tmp_path):
-    text = (IMPL + FS + "# first-step\n:Implementation: does a first step.\n\nNotes\n-----\n\n"
-            "- > A note.\n\n## Details\n\n- > Another note.\n\n"
-            "# second-step\n:Implementation: does a second step.\n")
-    res = _read(tmp_path, text)
-    a = dict(section=F, func_id="first-step")
-    assert _found(res) == sorted([
-        _f("underlined-heading", {"raw": "Notes"}, **a),
-        _f("list-item-empty-or-starts-with-comment", {}, **a),
-        _f("heading-not-level-one", {"level": 2, "raw": "Details"}, section=F),
-        _f("list-item-empty-or-starts-with-comment", {}, section=F),
-    ])
+def test_setext_heading_outside_functional_specs(scenario):
+    result = scenario.read_text_of(
+        "***implementation reqs***\n"
+        "\n"
+        "- :Implementation: is built from this module alone.\n"
+        "\n"
+        "entry-point\n"
+        "===========\n"
+        "\n"
+        "***functional specs***\n"
+        "\n" + ENTRY
+    )
+    scenario.check_findings(
+        result,
+        [scenario.finding("block-outside-functional-specs", {"raw": "entry-point"}, section="implementation reqs")],
+    )
 
 
-# acceptance scenario heading-with-several-faults of module-structure:functionalities
-def test_heading_with_several_faults(tmp_path):
-    text = ("***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
-            "## Bad_Id\n\n" + FS + EP)
-    res = _read(tmp_path, text)
-    assert _found(res) == [_f("heading-outside-functional-specs", {"raw": "Bad_Id"}, section=I)]
+def test_duplicate_and_empty_body(scenario):
+    result = scenario.read_text_of(
+        HEAD + "***functional specs***\n\n# entry-point\n\n# entry-point\n:Implementation: has an entry point.\n\n- > A note.\n"
+    )
+    scenario.check_findings(
+        result,
+        [
+            scenario.finding("duplicate-func-id", {"func_id": "entry-point"}, section=FS, func_id="entry-point"),
+            scenario.finding("functionality-without-body", {"func_id": "entry-point"}, section=FS, func_id="entry-point"),
+            scenario.finding("list-item-empty-or-starts-with-comment", section=FS, func_id="entry-point"),
+        ],
+    )
 
 
-# acceptance scenario level-two-heading-hides-empty-body of module-structure:functionalities
-def test_level_two_heading_hides_empty_body(tmp_path):
-    res = _read(tmp_path, IMPL + FS + "# entry-point\n## details\n:Implementation: has an entry point.\n")
-    assert _found(res) == [_f("heading-not-level-one", {"level": 2, "raw": "details"}, section=F)]
+def test_fault_under_first_functionality(scenario):
+    result = scenario.read_text_of(
+        HEAD + "***functional specs***\n\n"
+        "# first-step\n"
+        ":Implementation: does a first step.\n"
+        "\n"
+        "Notes\n"
+        "-----\n"
+        "\n"
+        "- > A note.\n"
+        "\n"
+        "## Details\n"
+        "\n"
+        "- > Another note.\n"
+        "\n"
+        "# second-step\n"
+        ":Implementation: does a second step.\n"
+    )
+    scenario.check_findings(
+        result,
+        [
+            scenario.finding("underlined-heading", {"raw": "Notes"}, section=FS, func_id="first-step"),
+            scenario.finding("list-item-empty-or-starts-with-comment", section=FS, func_id="first-step"),
+            scenario.finding("heading-not-level-one", {"level": 2, "raw": "Details"}, section=FS),
+            scenario.finding("list-item-empty-or-starts-with-comment", section=FS),
+        ],
+    )
+
+
+def test_heading_with_several_faults(scenario):
+    result = scenario.read_text_of(
+        "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
+        "## Bad_Id\n\n"
+        "***functional specs***\n\n" + ENTRY
+    )
+    scenario.check_findings(
+        result,
+        [scenario.finding("heading-outside-functional-specs", {"raw": "Bad_Id"}, section="implementation reqs")],
+    )
+
+
+def test_level_two_heading_hides_empty_body(scenario):
+    result = scenario.read_text_of(
+        HEAD + "***functional specs***\n\n# entry-point\n## details\n:Implementation: has an entry point.\n"
+    )
+    scenario.check_findings(
+        result, [scenario.finding("heading-not-level-one", {"level": 2, "raw": "details"}, section=FS)]
+    )

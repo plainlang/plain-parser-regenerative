@@ -1,27 +1,26 @@
-# conformance tests of module-structure:section-tree
-from plain_parser import read_module
+"""Conformance tests of the functionality section-tree."""
 
 
-def _run(tmp_path, main):
-    return read_module(str(tmp_path / "main.plain"), main, [str(tmp_path)])
+def test_implementation_reqs_marker_alone(scenario):
+    result = scenario.read_text_of("***implementation reqs***\n")
+    scenario.check_tree(result, {"implementation reqs": []}, exact=True)
+    scenario.check_findings(result, [])
 
 
-# conformance scenario implementation-reqs-marker-alone of module-structure:section-tree
-def test_implementation_reqs_marker_alone(tmp_path):
-    res = _run(tmp_path, "***implementation reqs***\n")
-    assert res.findings == [], res.findings
-    assert res.tree == {"implementation reqs": []}, res.tree
-
-
-# conformance scenario structure-fault-leaves-no-tree of module-structure:section-tree
-def test_structure_fault_leaves_no_tree(tmp_path):
-    main = (
-        "***implementation reqs***\n\n"
-        "- :Implementation: is built from this module alone.\n- > A note.\n\n"
-        "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n"
+def test_structure_fault_leaves_no_tree(scenario):
+    result = scenario.read_text_of(
+        "***implementation reqs***\n"
+        "\n"
+        "- :Implementation: is built from this module alone.\n"
+        "- > A note.\n"
+        "\n"
+        "***functional specs***\n"
+        "\n"
+        "# entry-point\n"
+        ":Implementation: has an entry point.\n"
     )
-    res = _run(tmp_path, main)
-    got = [(f.name, f.fields, f.about) for f in res.findings]
-    assert got == [("list-item-empty-or-starts-with-comment", {},
-                    {"file": "main.plain", "section": "implementation reqs", "item": 2})], got
-    assert res.tree is None, res.tree
+    scenario.check_findings(
+        result,
+        [scenario.finding("list-item-empty-or-starts-with-comment", section="implementation reqs", item=2)],
+    )
+    scenario.check_tree(result, None)

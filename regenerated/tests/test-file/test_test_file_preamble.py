@@ -1,49 +1,77 @@
-# conformance tests of test-file:test-file-preamble
-from plain_parser import read_test_file
-
-P = "tests/main/entry-point.plain"
-FRONT = "---\nmodule: main\nfunc_id: entry-point\n---\n"
+"""Conformance tests of the functionality test-file-preamble."""
 
 
-def _run(tmp_path, text):
-    res = read_test_file(P, text, [str(tmp_path)])
-    return res, sorted(((f.name, f.fields, f.about, f.line) for f in res.findings), key=repr)
+def test_comment_ahead_of_first_section(scenario):
+    result = scenario.read_text_of(
+        scenario.FRONTMATTER
+        + "> Scenarios of the entry point.\n"
+        "\n"
+        "***conformance tests***\n"
+        "\n"
+        "# runs\n"
+        "It runs.\n"
+        "\n"
+        "***acceptance tests***\n"
+    )
+    scenario.check_part(result, "conformance tests", [{"id": "runs"}])
+    scenario.check_findings(result, [])
 
 
-# conformance scenario comment-ahead-of-first-section of test-file:test-file-preamble
-def test_comment_ahead(tmp_path):
-    text = FRONT + ("> Scenarios of the entry point.\n\n***conformance tests***\n\n"
-                    "# runs\nIt runs.\n\n***acceptance tests***\n")
-    res, found = _run(tmp_path, text)
-    assert found == [], found
-    assert [s["id"] for s in res.conformance_tests] == ["runs"], res.conformance_tests
+def test_scenario_before_first_section(scenario):
+    result = scenario.read_text_of(
+        scenario.FRONTMATTER
+        + "\n"
+        "# Runs\n"
+        "It runs.\n"
+        "\n"
+        "***conformance tests***\n"
+        "\n"
+        "***acceptance tests***\n"
+    )
+    scenario.check_findings(result, [scenario.finding("scenario-before-first-section", {"scenario_id": "Runs"})])
 
 
-# conformance scenario scenario-before-first-section of test-file:test-file-preamble
-def test_scenario_before(tmp_path):
-    text = FRONT + "\n# Runs\nIt runs.\n\n***conformance tests***\n\n***acceptance tests***\n"
-    _, found = _run(tmp_path, text)
-    assert [(n, f, a) for n, f, a, _ in found] == [
-        ("scenario-before-first-section", {"scenario_id": "Runs"}, {"file": P})], found
+def test_text_before_first_section(scenario):
+    result = scenario.read_text_of(
+        scenario.FRONTMATTER
+        + "\n"
+        "Scenarios of the entry point.\n"
+        "They run.\n"
+        "\n"
+        "***conformance tests***\n"
+        "\n"
+        "***acceptance tests***\n"
+    )
+    scenario.check_findings(
+        result,
+        [scenario.finding("content-before-first-test-file-section", {"raw": "Scenarios of the entry point."})],
+    )
 
 
-# conformance scenario text-before-first-section of test-file:test-file-preamble
-def test_text_before(tmp_path):
-    text = FRONT + ("\nScenarios of the entry point.\nThey run.\n\n"
-                    "***conformance tests***\n\n***acceptance tests***\n")
-    _, found = _run(tmp_path, text)
-    assert [(n, f, a) for n, f, a, _ in found] == [
-        ("content-before-first-test-file-section",
-         {"raw": "Scenarios of the entry point."}, {"file": P})], found
-
-
-# conformance scenario section-and-preamble-lines of test-file:test-file-preamble
-def test_section_and_preamble_lines(tmp_path):
-    text = (FRONT + "\nStray text.\n\n***conformance tests***\n\n# runs\nIt runs.\n\n"
-            "***acceptance tests***\n\n***edge cases***\n")
-    _, found = _run(tmp_path, text)
-    exp = sorted([
-        ("content-before-first-test-file-section", {"raw": "Stray text."}, {"file": P}, 6),
-        ("unknown-test-file-section", {"raw": "***edge cases***"},
-         {"file": P, "section": "acceptance tests"}, 15)], key=repr)
-    assert found == exp, f"expected {exp}, got {found}"
+def test_section_and_preamble_lines(scenario):
+    result = scenario.read_text_of(
+        "---\n"
+        "module: main\n"
+        "func_id: entry-point\n"
+        "---\n"
+        "\n"
+        "Stray text.\n"
+        "\n"
+        "***conformance tests***\n"
+        "\n"
+        "# runs\n"
+        "It runs.\n"
+        "\n"
+        "***acceptance tests***\n"
+        "\n"
+        "***edge cases***\n"
+    )
+    scenario.check_findings(
+        result,
+        [
+            scenario.finding("content-before-first-test-file-section", {"raw": "Stray text."}, line=6),
+            scenario.finding(
+                "unknown-test-file-section", {"raw": "***edge cases***"}, line=15, section="acceptance tests"
+            ),
+        ],
+    )

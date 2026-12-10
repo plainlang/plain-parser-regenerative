@@ -1,59 +1,43 @@
-# conformance tests of text:file-text
-from plain_parser import read_module
+"""Conformance tests of the functionality file-text."""
 
-WF = (
-    "***implementation reqs***\n\n- :Implementation: is built from this module alone.\n\n"
-    "***functional specs***\n\n# entry-point\n:Implementation: has an entry point.\n"
-)
-
-
-def _read(tmp_path, text):
-    return read_module(str(tmp_path / "main.plain"), text, [str(tmp_path)])
-
-
-def _with_suffix(suffix):
-    return WF[:-1] + suffix + "\n"
+MAIN_LINES = [
+    "***implementation reqs***",
+    "",
+    "- :Implementation: is built from this module alone.",
+    "",
+    "***functional specs***",
+    "",
+    "# entry-point",
+    ":Implementation: has an entry point.",
+]
 
 
-def _blob_findings(res):
-    return [(f.name, f.fields, f.about) for f in res.findings]
+def test_mixed_line_endings(scenario):
+    ends = ["\r\n", "\r\n", "\r\n", "\r", "\r", "\r", "\n", "\n"]
+    scenario.write("main.plain", "".join(line + end for line, end in zip(MAIN_LINES, ends)))
+    result = scenario.read()
+    scenario.check_text(result, "\n".join(MAIN_LINES) + "\n")
+    scenario.check_findings(result, [])
 
 
-# conformance scenario mixed-line-endings of text:file-text
-def test_mixed_line_endings(tmp_path):
-    lines = [
-        ("***implementation reqs***", "\r\n"),
-        ("", "\r\n"),
-        ("- :Implementation: is built from this module alone.", "\r\n"),
-        ("", "\r"),
-        ("***functional specs***", "\r"),
-        ("", "\r"),
-        ("# entry-point", "\n"),
-        (":Implementation: has an entry point.", "\n"),
-    ]
-    text = "".join(a + b for a, b in lines)
-    res = _read(tmp_path, text)
-    assert res.findings == []
-    assert [l.rstrip(" \t") for l in res.text.splitlines()] == WF.splitlines()
+def test_base64_run_below_limit(scenario):
+    scenario.write("main.plain", scenario.WELL_FORMED[:-1] + " " + "A" * 8191 + "\n")
+    scenario.check_findings(scenario.read(), [])
 
 
-# conformance scenario base64-run-below-limit of text:file-text
-def test_base64_run_below_limit(tmp_path):
-    res = _read(tmp_path, _with_suffix(" " + "A" * 8191))
-    assert res.findings == [], res.findings
+def test_base64_blob(scenario):
+    scenario.write("main.plain", scenario.WELL_FORMED[:-1] + " " + "A" * 8192 + "\n")
+    scenario.check_findings(
+        scenario.read(),
+        [{"name": "base64-data-in-plain-file", "fields": {"length": 8192}, "about": {"file": "main.plain"}}],
+    )
 
 
-# conformance scenario base64-blob of text:file-text
-def test_base64_blob(tmp_path):
-    res = _read(tmp_path, _with_suffix(" " + "A" * 8192))
-    assert _blob_findings(res) == [
-        ("base64-data-in-plain-file", {"length": 8192}, {"file": "main.plain"})
-    ], res.findings
-
-
-# conformance scenario data-uri-counted of text:file-text
-def test_data_uri_counted(tmp_path):
-    res = _read(tmp_path, _with_suffix(" data:image/png;base64," + "A" * 8192 + "=="))
-    assert _blob_findings(res) == [
-        ("base64-data-in-plain-file", {"length": 8216}, {"file": "main.plain"})
-    ], res.findings
+def test_data_uri_counted(scenario):
+    scenario.write(
+        "main.plain", scenario.WELL_FORMED[:-1] + " data:image/png;base64," + "A" * 8192 + "==" + "\n"
+    )
+    scenario.check_findings(
+        scenario.read(),
+        [{"name": "base64-data-in-plain-file", "fields": {"length": 8216}, "about": {"file": "main.plain"}}],
+    )

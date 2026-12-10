@@ -1,0 +1,18 @@
+---
+import:
+  - gone
+---
+***definitions***
+
+- :Task: is on a :Board:.
+
+- :Board: has a :Task:.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.

@@ -1,0 +1,11 @@
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+{% assign f = "app.py" %}# runs
+Run {{ f | code_variable }}.
+
+***acceptance tests***
