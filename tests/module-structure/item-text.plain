@@ -1,0 +1,133 @@
+---
+module: module-structure
+func_id: item-text
+---
+
+***conformance tests***
+
+# nested-item-text
+The text of an `implementation reqs` item is its marker and its three lines, nested items included, as written, and an item holding two paragraphs keeps the empty line between them.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+  - It has one file.
+    - The file is small.
+- :Implementation: reads one module.
+
+  It reads it once.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+tree, implementation reqs:
+
+```yaml
+- markdown: "- :Implementation: is built from this module alone.\n  - It has one file.\n    - The file is small."
+- markdown: "- :Implementation: reads one module.\n\n  It reads it once."
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# body-text
+The text of `entry-point` is its body's blocks as written: a paragraph over two lines, on the next line a list with a nested item, then an empty line and a second paragraph.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point
+that spans two lines.
+- It prints `hello`.
+  - It prints nothing else.
+
+:Implementation: has a second paragraph.
+```
+
+tree, functional specs:
+
+```yaml
+- id: entry-point
+  markdown: ":Implementation: has an entry point\nthat spans two lines.\n- It prints `hello`.\n  - It prints nothing else.\n\n:Implementation: has a second paragraph."
+  linked_resources: []
+  conformance_tests: []
+  acceptance_tests: []
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# comment-in-body
+A comment at the end of `entry-point` is no part of its text, and the text ends with its paragraph.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+> A comment.
+```
+
+tree, functional specs:
+
+```yaml
+- id: entry-point
+  markdown: ":Implementation: has an entry point."
+  linked_resources: []
+  conformance_tests: []
+  acceptance_tests: []
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# base64-finding-keeps-tree
+A module whose only fault is a base64 blob keeps its tree.
+- `main.plain` is the well-formed module with a space and 8192 `A` characters added at the end of its last line.
+
+findings:
+
+```yaml
+- name: base64-data-in-plain-file
+  fields:
+    length: 8192
+  about:
+    file: main.plain
+```
+
+tree, implementation reqs:
+
+```yaml
+- markdown: "- :Implementation: is built from this module alone."
+```
+
+***acceptance tests***

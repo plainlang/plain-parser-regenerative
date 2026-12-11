@@ -1,0 +1,61 @@
+---
+description: The links that the items and functionalities of a module hold, each checked, and how its definitions and concept lists name concepts.
+requires:
+  - module-structure
+import:
+  - plain-terms
+  - module-items-stack
+---
+
+***functional specs***
+
+# link-replacement
+Each :LinkedResource: is replaced in the :ItemText: that holds it, at its place, by the code span `` `[resource]<text>` ``, `<text>` being the link's text.
+  - In `<text>`, each placeholder of a :CodeVariable: is written as its value, and the :SpecItem: or :Functionality: records no code-variable entry for it.
+
+# linked-resources
+Each :LinkedResource: is recorded in `linked_resources` of the :SpecItem: or :Functionality: that holds it, once per occurrence and in reading order.
+  - A link in a nested list item is recorded on the top-level item that holds it.
+  - A reference-style link is a :LinkedResource: still.
+  - An image, an autolink, a link written in a code span and a link in a comment are not linked resources.
+
+# link-checks
+A :LinkedResource: target is a relative path, such as `notes.md` or `docs/notes.md`, judged from its text alone, and a target with a URL scheme or an absolute path fails with `link-not-relative` of :LinkErrors:.
+  - Each link is checked on its own, and a link that fails several checks of :LinkErrors: fails with each of them, unless a rule says a check passes it over.
+  - A link that fails with `link-not-relative` fails with no other check of :LinkErrors: but `link-text-empty-or-not-plain`.
+  - A module with no `tree` gives no finding of :LinkErrors:.
+
+# link-text
+A :LinkedResource: text is plain characters, else the link fails with `link-text-empty-or-not-plain`.
+  - A text is not plain when it is empty or holds a line break, a backtick, escaped or not, or a markdown construct other than a backslash escape, an entity reference or an inline HTML tag, such as strong emphasis or a code span.
+
+# plain-link-target
+A :LinkedResource: target with the suffix `.plain` fails with `link-to-plain-file`, whether or not the file exists.
+
+# link-clean-form
+A :LinkedResource: target is in clean form, with no empty segment, no `..` after a name, and no `.` segment unless `.` is the whole target, else it fails with `link-target-path-not-simplified`, its `clean` being the target in clean form.
+  - `./notes.md`, `docs//notes.md` and `docs/../notes.md` are not in clean form, and `../shared/notes.md` is.
+  - `docs/..` fails with its `clean` being `.`, and a target of `.` alone passes this check.
+
+# link-form
+A reference-style :LinkedResource: fails with `link-in-unsupported-form`.
+  - A link whose text is not plain is not checked for its form.
+
+# definition-pattern
+Each `definitions` :SpecItem: holds a :Definition: anywhere in its text.
+  - An item with no :Definition: fails with `definition-not-starting-with-concept` of :ConceptErrors:, its `markdown` quoting its :ItemText:.
+  - So an item whose nested item opens with a definition passes.
+  - A module with no `tree` has none of its `definitions` items checked.
+
+# definition-items
+Each :DefinedConcept: of a `definitions` :SpecItem: is a :ConceptToken:, else it fails with `invalid-concept-name` of :ConceptErrors:, its `candidate` being that text.
+  - Each such name fails on its own, and the other names of the :Definition: do not fail.
+
+# concept-list-entries
+Each `exported_concepts` and `required_concepts` entry of the :Frontmatter: has one entry line, exactly `- ` followed by one :ConceptToken:, else it fails with `concept-list-item-not-one-concept` of :ConceptErrors:, its `directive` being its key and its `entry` its first entry line, empty when it has none.
+  - A text entry has the entry line `- <entry>`, and a mapping entry one line per key in the order written, `- <key>: <value>`, or `- <key>:` when the value is empty.
+  - So an unquoted entry of one colon-wrapped name, which YAML reads as a mapping of the name without its last colon to an empty value, has `- ` and that name as its line.
+  - A mapping entry whose value is a list or a mapping fails, and what its `entry` holds is left open.
+  - Each faulty entry fails on its own.
+  - Only the entries of a key whose value is a text or a list are checked, and of those only a text or a mapping, whatever its values hold.
+  - The entries are checked whenever the :Frontmatter: is read, also when the module has no `tree`.

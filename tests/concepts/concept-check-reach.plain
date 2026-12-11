@@ -1,0 +1,243 @@
+---
+module: concepts
+func_id: concept-check-reach
+---
+
+***conformance tests***
+
+# imported-item-undefined
+:ReadProject: given `main.plain`, where `parts/lib`, imported by both `base` and `main`, uses `<Task>`, which only `main` defines, and `<Lane>`, which nothing defines, fails with `undefined-concept` once for each concept, at the item of `parts/lib.plain`, its `chain_modules` being `base` for `<Task>` and `base` and `main` for `<Lane>`.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - parts/lib
+requires:
+  - base
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+---
+import:
+  - parts/lib
+---
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`parts/lib.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: puts each <Task> in a <Lane>.
+```
+
+findings:
+
+```yaml
+- name: undefined-concept
+  fields:
+    concept: "<Task>"
+    markdown: "- :Implementation: puts each <Task> in a <Lane>."
+    chain_modules:
+    - base
+  about:
+    file: parts/lib.plain
+    section: implementation reqs
+    item: 1
+- name: undefined-concept
+  fields:
+    concept: "<Lane>"
+    markdown: "- :Implementation: puts each <Task> in a <Lane>."
+    chain_modules:
+    - base
+    - main
+  about:
+    file: parts/lib.plain
+    section: implementation reqs
+    item: 1
+```
+
+***acceptance tests***
+
+# unmergeable-import-hides
+:ReadProject: given `main.plain`, which imports `glossary` that no file holds and `lib`, exports and uses `<Task>`, has no `implementation reqs` item and requires `base`, which also imports `lib`, fails with `module-not-found` and with `undefined-concept` for the `<Lane>` that `lib` uses, its `chain_modules` being `base` alone.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - glossary
+  - lib
+requires:
+  - base
+exported_concepts:
+  - "<Task>"
+---
+***functional specs***
+
+# entry-point
+:Implementation: handles each <Task>.
+```
+
+`base.plain`:
+
+```plain
+---
+import:
+  - lib
+---
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`lib.plain`:
+
+```plain
+***test reqs***
+
+- :ConformanceTests: check each <Lane>.
+```
+
+findings:
+
+```yaml
+- name: module-not-found
+  fields:
+    module: glossary
+  about:
+    file: main.plain
+- name: undefined-concept
+  fields:
+    concept: "<Lane>"
+    markdown: "- :ConformanceTests: check each <Lane>."
+    chain_modules:
+    - base
+  about:
+    file: lib.plain
+    section: test reqs
+    item: 1
+```
+
+# requires-walk-fault-hides
+:ReadProject: given `main.plain`, which requires `mid` and `side` and uses `<Task>` that `mid` exports, fails with `heading-outside-functional-specs` and `text-outside-functional-specs` in `root.plain` and with `required-modules-not-in-one-line` in `main.plain`, its `module` being `side`, and with nothing else.
+- `root`, which `mid` requires, holds a heading and a paragraph in `implementation reqs`.
+- `side` lists no `requires` and uses the undefined `<Taks>`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - mid
+  - side
+---
+***implementation reqs***
+
+- :Implementation: handles each <Task>.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`mid.plain`:
+
+```plain
+---
+requires:
+  - root
+exported_concepts:
+  - "<Task>"
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: follows the mid rule.
+
+***functional specs***
+
+# mid-step
+:Implementation: does the mid step.
+```
+
+`side.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: handles each <Taks>.
+
+***functional specs***
+
+# side-step
+:Implementation: does the side step.
+```
+
+`root.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the root rule.
+
+# stray-heading
+:Implementation: is stray.
+```
+
+findings:
+
+```yaml
+- name: heading-outside-functional-specs
+  fields:
+    raw: stray-heading
+  about:
+    file: root.plain
+    section: implementation reqs
+- name: text-outside-functional-specs
+  fields:
+    raw: ":Implementation: is stray."
+  about:
+    file: root.plain
+    section: implementation reqs
+- name: required-modules-not-in-one-line
+  fields:
+    module: side
+  about:
+    file: main.plain
+```

@@ -1,0 +1,19 @@
+{% assign file = "app.py" %}
+***definitions***
+
+- :Task:, :Job: are units of work, see [the guide](docs/guide.md).
+
+***implementation reqs***
+
+- :Implementation: reads {{ file | code_variable }}, see [the guide](docs/guide.md).
+
+***functional specs***
+
+# first-step
+:Implementation: runs :Task: with [the notes](notes.md).
+
+# second-step
+:Implementation: uses {{ file | code_variable }} and :Crate:.
+
+# third-step
+:Implementation: ends.

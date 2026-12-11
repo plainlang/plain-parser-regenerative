@@ -1,0 +1,68 @@
+---
+module: module-items
+func_id: definition-pattern
+---
+
+***conformance tests***
+
+# definition-without-pattern
+{% raw %}
+A definition item over two lines that holds no definition fails, its `markdown` being its text with its link replaced, an item opening with a lowercase `<task>` fails, and an item holding a code variable fails with the value in its `markdown`, while an item whose nested item opens with a definition passes and so does an item whose definition a code variable writes.
+
+`main.plain`:
+
+```plain
+{% assign d = "<Lane>" %}
+{% assign n = "four" %}
+***definitions***
+
+- A board is a set
+  of lanes, see [notes](notes.md).
+
+- Kinds of work:
+  - <Task> is a unit of work.
+
+- <task> is a unit.
+
+- {{ d | code_variable }} is one lane of a board.
+
+- A board holds {{ n | code_variable }} lanes.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: definition-not-starting-with-concept
+  fields:
+    markdown: "- A board is a set\n  of lanes, see `[resource]notes`."
+  about:
+    file: main.plain
+    section: definitions
+    item: 1
+- name: definition-not-starting-with-concept
+  fields:
+    markdown: "- <task> is a unit."
+  about:
+    file: main.plain
+    section: definitions
+    item: 3
+- name: definition-not-starting-with-concept
+  fields:
+    markdown: "- A board holds four lanes."
+  about:
+    file: main.plain
+    section: definitions
+    item: 5
+```
+{% endraw %}
+
+***acceptance tests***

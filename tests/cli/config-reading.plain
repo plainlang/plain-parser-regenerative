@@ -1,0 +1,145 @@
+---
+module: cli
+func_id: config-reading
+---
+
+***conformance tests***
+
+# other-keys-ignored
+`plain-parser parse proj/main.plain`, run in the directory holding `proj` and `lib`, prints the success form with the modules `base` and `main`.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`proj/config.yaml`:
+
+```yaml
+template_dir: ../lib
+build-folder: out
+```
+
+# empty-config
+`plain-parser parse main.plain`, run in the directory of `main.plain`, beside an empty `config.yaml`, prints the success form and exits with 0.
+- `config.yaml` is empty.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+# underscore-spelling-wins
+`plain-parser parse proj/main.plain`, run in the directory holding `proj` and `lib`, prints the success form with the modules `base` and `main`, the `_` spelling read.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`proj/config.yaml`:
+
+```yaml
+template_dir: ../lib
+template-dir: ../nowhere
+```
+
+# absent-underscore-value-reads-hyphen
+`plain-parser parse proj/main.plain`, run in the directory holding `proj` and `lib`, prints the success form with the modules `base` and `main`, the empty `_` spelling counted as absent.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`proj/config.yaml`:
+
+```yaml
+template_dir: ""
+template-dir: ../lib
+```
+
+***acceptance tests***

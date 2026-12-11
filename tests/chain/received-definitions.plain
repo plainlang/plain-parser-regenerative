@@ -1,0 +1,345 @@
+---
+module: chain
+func_id: received-definitions
+---
+
+***conformance tests***
+
+# ancestor-exports-not-received
+:ReadProject: given `main.plain` has `main` with the one definition of `<Beta>`, which `middle` exports, and not that of `<Alpha>`, which only `root` exports.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - middle
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`middle.plain`:
+
+```plain
+---
+requires:
+  - root
+exported_concepts:
+  - "<Beta>"
+---
+***definitions***
+
+- <Beta> is the second letter.
+
+***implementation reqs***
+
+- :Implementation: follows the middle rule.
+
+***functional specs***
+
+# middle-step
+:Implementation: does the middle step.
+```
+
+`root.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Alpha>"
+---
+***definitions***
+
+- <Alpha> is the first letter.
+
+***implementation reqs***
+
+- :Implementation: follows the root rule.
+
+***functional specs***
+
+# root-step
+:Implementation: does the root step.
+```
+
+result:
+
+```yaml
+modules:
+- name: root
+- name: middle
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Beta> is the second letter."
+findings: []
+```
+
+# unexported-definition-not-received
+:ReadProject: given `main.plain` has `main` with its own definition and that of `<Mid>`, since `base` does not export `<Alpha>`, and `base` with its own two definitions alone.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Mid>"
+---
+***definitions***
+
+- <Alpha> is the first letter.
+- <Mid> is a middle letter.
+
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+result:
+
+```yaml
+modules:
+- name: base
+  tree:
+    definitions:
+    - markdown: "- <Alpha> is the first letter."
+    - markdown: "- <Mid> is a middle letter."
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Task> is a unit of work."
+    - markdown: "- <Mid> is a middle letter."
+findings: []
+```
+
+# identical-definition-kept-once
+:ReadProject: given `main.plain` has `main` with the definition of `<Alpha>` once.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - root
+---
+***definitions***
+
+- <Alpha> is the first letter.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`root.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Alpha>"
+---
+***definitions***
+
+- <Alpha> is the first letter.
+
+***implementation reqs***
+
+- :Implementation: follows the root rule.
+
+***functional specs***
+
+# root-step
+:Implementation: does the root step.
+```
+
+result:
+
+```yaml
+modules:
+- name: root
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Alpha> is the first letter."
+findings: []
+```
+
+# received-in-export-order
+:ReadProject: given `main.plain` has `main` with the definitions of `<Zed>`, `<Mid>` and `<Alpha>`, in that order.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***definitions***
+
+- <Zed> is the last letter.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Mid>"
+  - "<Alpha>"
+---
+***definitions***
+
+- <Alpha> is the first letter.
+- <Mid> is a middle letter.
+
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+result:
+
+```yaml
+modules:
+- name: base
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Zed> is the last letter."
+    - markdown: "- <Mid> is a middle letter."
+    - markdown: "- <Alpha> is the first letter."
+findings: []
+```
+
+# received-in-requires-list-order
+:ReadProject: given `main.plain` has `main` with the definitions of `<Beta>` and `<Alpha>`, in that order.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - zmid
+  - abase
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`zmid.plain`:
+
+```plain
+---
+requires:
+  - abase
+exported_concepts:
+  - "<Beta>"
+---
+***definitions***
+
+- <Beta> is the second letter.
+
+***implementation reqs***
+
+- :Implementation: follows the middle rule.
+
+***functional specs***
+
+# middle-step
+:Implementation: does the middle step.
+```
+
+`abase.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Alpha>"
+---
+***definitions***
+
+- <Alpha> is the first letter.
+
+***implementation reqs***
+
+- :Implementation: follows the root rule.
+
+***functional specs***
+
+# root-step
+:Implementation: does the root step.
+```
+
+result:
+
+```yaml
+modules:
+- name: abase
+- name: zmid
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Beta> is the second letter."
+    - markdown: "- <Alpha> is the first letter."
+findings: []
+```
+
+***acceptance tests***

@@ -1,0 +1,89 @@
+---
+module: text
+func_id: prohibited-chars
+---
+
+***conformance tests***
+
+# checked-code-variable-recorded
+{% raw %}
+A value without the prohibited character is recorded as a :CodeVariable:.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+The entry file is {% include "entry.liquid", main_file: "my_app.py" %}.
+```
+
+`entry.liquid`:
+
+```liquid
+{{ main_file | prohibited_chars: "-" | code_variable }}
+```
+
+code variables:
+
+```yaml
+- name: main_file
+  value: my_app.py
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# true-checked-as-printed
+{% raw %}
+`true` holds no `T`, as Liquid prints it.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% assign flag = true %}
+The flag is {{ flag | prohibited_chars: "T" }}.
+```
+
+text: the well-formed module, then:
+
+```plain
+
+
+The flag is true.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# later-character-of-argument
+{% raw %}
+`-` comes before the space in the argument `x- `, so it is the character reported.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% assign name = "Main Class-Two" %}
+The class is named {{ name | prohibited_chars: "x- " }}.
+```
+
+findings:
+
+```yaml
+- name: prohibited-character-in-value
+  fields:
+    character: "-"
+    value: Main Class-Two
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+***acceptance tests***

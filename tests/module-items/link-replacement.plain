@@ -1,0 +1,47 @@
+---
+module: module-items
+func_id: link-replacement
+---
+
+***conformance tests***
+
+# links-replaced-at-their-place
+{% raw %}
+Only the links of `entry-point` are replaced, at their place, the same characters in a code span and an image before them stay as written, the link whose text is a code variable is written with its value, and `entry-point` holds these parts and no others, so it records no code variable.
+
+`main.plain`:
+
+```plain
+{% assign t = "the table" %}
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: reads `[the data](data.json)`, draws ![the data](data.json), and reads [the data](data.json) and [{{ t | code_variable }}](table.json) at start.
+```
+
+tree, functional specs:
+
+```yaml
+- id: entry-point
+  markdown: ":Implementation: reads `[the data](data.json)`, draws ![the data](data.json), and reads `[resource]the data` and `[resource]the table` at start."
+  linked_resources:
+  - text: the data
+    target: data.json
+  - text: the table
+    target: table.json
+  conformance_tests: []
+  acceptance_tests: []
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+***acceptance tests***

@@ -1,0 +1,223 @@
+---
+module: module-structure
+func_id: test-section-guard
+---
+
+***conformance tests***
+
+# marker-named-in-body
+`***acceptance tests***` inside other text on a line is no test section.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point, and `***acceptance tests***` is not a section here.
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# acceptance-tests-line
+A line `***acceptance tests***` with spaces after it fails, naming the file only.
+- `main.plain` is the file below with two spaces added at the end of its fifth line.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***acceptance tests***
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: test-section-in-module
+  fields:
+    heading: acceptance tests
+  about:
+    file: main.plain
+```
+
+# both-test-section-lines
+{% raw %}
+A `***conformance tests***` line directly under a comment and later `***acceptance tests***` lines that Liquid writes, one from a code variable, each fail, and nothing else does.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+> A note.
+***conformance tests***
+
+{% assign t = "***acceptance tests***" %}{{ t }}
+
+{{ t | code_variable }}
+```
+
+findings:
+
+```yaml
+- name: test-section-in-module
+  fields:
+    heading: conformance tests
+  about:
+    file: main.plain
+- name: test-section-in-module
+  fields:
+    heading: acceptance tests
+  about:
+    file: main.plain
+- name: test-section-in-module
+  fields:
+    heading: acceptance tests
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# tab-indented-line
+A line holding a tab and then `***acceptance tests***` fails.
+- `main.plain` is the file below with a ninth and last line holding a tab followed by `***acceptance tests***`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: test-section-in-module
+  fields:
+    heading: acceptance tests
+  about:
+    file: main.plain
+```
+
+# inside-fence
+A `***acceptance tests***` line inside a fenced code block fails.
+
+`main.plain`:
+
+~~~plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+```
+***acceptance tests***
+```
+~~~
+
+findings:
+
+```yaml
+- name: test-section-in-module
+  fields:
+    heading: acceptance tests
+  about:
+    file: main.plain
+```
+
+***acceptance tests***
+
+# liquid-before-test-section-guard
+{% raw %}
+A module whose Liquid fails, holding a `***acceptance tests***` line, fails with `undefined-liquid-variable` alone, not with `test-section-in-module`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***acceptance tests***
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+{{ missing }}
+```
+
+findings:
+
+```yaml
+- name: undefined-liquid-variable
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# test-section-guard-before-blocks
+A stray paragraph and a `***acceptance tests***` line fail with `test-section-in-module` alone, not with `text-outside-functional-specs`.
+
+`main.plain`:
+
+```plain
+Stray text.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***acceptance tests***
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: test-section-in-module
+  fields:
+    heading: acceptance tests
+  about:
+    file: main.plain
+```

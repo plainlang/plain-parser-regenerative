@@ -1,0 +1,428 @@
+---
+module: text
+func_id: liquid-rendering
+---
+
+***conformance tests***
+
+# liquid-builds-sections
+{% raw %}
+Liquid writes a `test reqs` section and a second functionality into the text, and the `assign` lines stay as empty lines.
+
+`main.plain`:
+
+```plain
+{% assign tested = true %}
+{% assign second = "step-2" %}
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+{% if tested %}***test reqs***
+
+- :Implementation: is tested.
+{% endif %}
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+# {{ second }}
+:Implementation: does the second step.
+```
+
+text:
+
+```plain
+
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***test reqs***
+
+- :Implementation: is tested.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+# step-2
+:Implementation: does the second step.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# tag-lines-stay
+{% raw %}
+A tag that writes nothing removes only itself, and a branch that does not run leaves only the line breaks around it.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+  {% assign y = 2 %}  Shown.
+  {% assign x = 1 %}
+ {% if false %}
+Hidden.
+ {% endif %}
+```
+
+text: the well-formed module, then:
+
+```plain
+    Shown.
+
+
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# undefined-variable-false-in-if
+{% raw %}
+A variable that nothing defines is false as the whole condition of `if`.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+It is {% if name %}named {{ name }}{% else %}unnamed{% endif %}.
+```
+
+text: the well-formed module, then:
+
+```plain
+It is unnamed.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# undefined-variable-false-in-unless
+{% raw %}
+A variable that nothing defines is false as the whole condition of `unless`.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+It is {% unless name %}unnamed{% endunless %}.
+```
+
+text: the well-formed module, then:
+
+```plain
+It is unnamed.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# undefined-variable-false-in-elsif
+{% raw %}
+A variable that nothing defines is false as the whole condition of `elsif`.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+It is {% if false %}named{% elsif name %}named{% else %}unnamed{% endif %}.
+```
+
+text: the well-formed module, then:
+
+```plain
+It is unnamed.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# unknown-filter
+{% raw %}
+A filter that does not exist fails.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+It is {{ "x" | nosuch }}.
+```
+
+findings:
+
+```yaml
+- name: invalid-liquid
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# code-variable-with-argument
+{% raw %}
+`code_variable` with an argument fails.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+{% assign f = "app.py" %}It runs {{ f | code_variable: "x" }}.
+```
+
+findings:
+
+```yaml
+- name: invalid-liquid
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# prohibited-chars-with-variable-argument
+{% raw %}
+`prohibited_chars` with a variable as its argument fails.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+{% assign c = "-" %}{% assign f = "app.py" %}It runs {{ f | prohibited_chars: c }}.
+```
+
+findings:
+
+```yaml
+- name: invalid-liquid
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# prohibited-chars-without-argument
+{% raw %}
+`prohibited_chars` without an argument fails, although its branch never runs.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+{% if false %}{{ "x" | prohibited_chars }}{% endif %}
+```
+
+findings:
+
+```yaml
+- name: invalid-liquid
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# prohibited-chars-with-keyword-argument
+{% raw %}
+`prohibited_chars` with a keyword argument fails.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+{% assign f = "app.py" %}It runs {{ f | prohibited_chars: c: "-" }}.
+```
+
+findings:
+
+```yaml
+- name: invalid-liquid
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# prohibited-chars-with-number-argument
+{% raw %}
+`prohibited_chars` with a number as its argument fails.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+{% assign f = "app.py" %}It runs {{ f | prohibited_chars: 3 }}.
+```
+
+findings:
+
+```yaml
+- name: invalid-liquid
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# undefined-variable
+{% raw %}
+A variable that nothing defines, output alone, fails.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+It is named {{ name }}.
+```
+
+findings:
+
+```yaml
+- name: undefined-liquid-variable
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# undefined-variable-in-for
+{% raw %}
+A variable that nothing defines fails as what `for` iterates.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% for n in names %}{{ n }}{% endfor %}
+```
+
+findings:
+
+```yaml
+- name: undefined-liquid-variable
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# liquid-syntax-error
+{% raw %}
+A Liquid syntax error fails.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+It is {% if %}
+```
+
+findings:
+
+```yaml
+- name: invalid-liquid
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# unclosed-output
+{% raw %}
+An output never closed on the last line fails.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+It is {{ name
+```
+
+findings:
+
+```yaml
+- name: invalid-liquid
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# unknown-filter-in-branch-not-run
+{% raw %}
+A filter that does not exist fails, although its branch never runs.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+It is {% if false %}{{ "x" | nosuch }}{% endif %}.
+```
+
+findings:
+
+```yaml
+- name: invalid-liquid
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# invalid-yaml-and-liquid-syntax-error
+{% raw %}
+YAML that does not parse and a Liquid syntax error are both reported.
+
+`main.plain`:
+
+```plain
+---
+description: [unclosed
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point. {% if %}
+```
+
+findings:
+
+```yaml
+- name: frontmatter-not-yaml
+  fields: {}
+  about:
+    file: main.plain
+- name: invalid-liquid
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+***acceptance tests***

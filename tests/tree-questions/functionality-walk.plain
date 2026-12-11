@@ -1,0 +1,255 @@
+---
+module: tree-questions
+func_id: functionality-walk
+---
+
+***conformance tests***
+
+# func-ids-in-module-order
+The func-ids of a tree are `zeta`, `alpha` and `mid` in module order, and the first is `zeta`, and `entry-point` is a func-id where `a--b` is not.
+
+tree in:
+
+```yaml
+functional specs:
+  - {id: zeta, markdown: ":Implementation: does zeta."}
+  - {id: alpha, markdown: ":Implementation: does alpha."}
+  - {id: mid, markdown: ":Implementation: does mid."}
+```
+
+asked:
+
+```yaml
+- {question: func-ids}
+- {question: first}
+- {question: is func-id, text: entry-point}
+- {question: is func-id, text: a--b}
+```
+
+answer:
+
+```yaml
+- [zeta, alpha, mid]
+- zeta
+- true
+- false
+```
+
+# no-first-without-functionalities
+A tree with only an `implementation reqs` section has no func-ids and no first func-id.
+
+tree in:
+
+```yaml
+implementation reqs:
+  - markdown: "- :Implementation: is built from this module alone."
+```
+
+asked:
+
+```yaml
+- {question: func-ids}
+- {question: first}
+```
+
+answer:
+
+```yaml
+- []
+- null
+```
+
+# next-and-previous
+The next of `alpha` is `beta`, the previous of `beta` is `alpha`, and `gamma` has no next and `alpha` no previous.
+
+tree in:
+
+```yaml
+functional specs:
+  - {id: alpha, markdown: ":Implementation: does alpha."}
+  - {id: beta, markdown: ":Implementation: does beta."}
+  - {id: gamma, markdown: ":Implementation: does gamma."}
+```
+
+asked:
+
+```yaml
+- {question: next, func_id: alpha}
+- {question: previous, func_id: beta}
+- {question: next, func_id: gamma}
+- {question: previous, func_id: alpha}
+```
+
+answer:
+
+```yaml
+[beta, alpha, null, null]
+```
+
+# ahead-of-a-func-id
+The func-ids ahead of `gamma` are `alpha` and `beta`, and none are ahead of `alpha`.
+
+tree in:
+
+```yaml
+functional specs:
+  - {id: alpha, markdown: ":Implementation: does alpha."}
+  - {id: beta, markdown: ":Implementation: does beta."}
+  - {id: gamma, markdown: ":Implementation: does gamma."}
+```
+
+asked:
+
+```yaml
+- {question: ahead, func_id: gamma}
+- {question: ahead, func_id: alpha}
+```
+
+answer:
+
+```yaml
+- [alpha, beta]
+- []
+```
+
+# range-with-and-without-end
+The range from `beta` with no end and the range from `beta` to `gamma` are both `beta` and `gamma`, and the range from `beta` to `beta` is `beta` alone.
+
+tree in:
+
+```yaml
+functional specs:
+  - {id: alpha, markdown: ":Implementation: does alpha."}
+  - {id: beta, markdown: ":Implementation: does beta."}
+  - {id: gamma, markdown: ":Implementation: does gamma."}
+```
+
+asked:
+
+```yaml
+- {question: range, start: beta}
+- {question: range, start: beta, end: gamma}
+- {question: range, start: beta, end: beta}
+```
+
+answer:
+
+```yaml
+- [beta, gamma]
+- [beta, gamma]
+- [beta]
+```
+
+# unknown-func-id
+Asked for the next, the previous or the func-ids ahead of `delta`, which the tree lacks, each question fails with `func-id-not-found`.
+
+tree in:
+
+```yaml
+functional specs:
+  - {id: alpha, markdown: ":Implementation: does alpha."}
+  - {id: beta, markdown: ":Implementation: does beta."}
+  - {id: gamma, markdown: ":Implementation: does gamma."}
+```
+
+asked:
+
+```yaml
+- {question: next, func_id: delta}
+- {question: previous, func_id: delta}
+- {question: ahead, func_id: delta}
+```
+
+answer:
+
+```yaml
+- error:
+    name: func-id-not-found
+    fields: {func_id: delta}
+- error:
+    name: func-id-not-found
+    fields: {func_id: delta}
+- error:
+    name: func-id-not-found
+    fields: {func_id: delta}
+```
+
+# range-unknown-start-and-end
+A range from `delta` to `omega`, both missing from the tree, fails with `range-start-not-found` alone.
+
+tree in:
+
+```yaml
+functional specs:
+  - {id: alpha, markdown: ":Implementation: does alpha."}
+  - {id: beta, markdown: ":Implementation: does beta."}
+  - {id: gamma, markdown: ":Implementation: does gamma."}
+```
+
+asked:
+
+```yaml
+- {question: range, start: delta, end: omega}
+```
+
+answer:
+
+```yaml
+- error:
+    name: range-start-not-found
+    fields: {start: delta, func_ids: [alpha, beta, gamma]}
+```
+
+# range-unknown-end
+A range from `alpha` to `delta`, which the tree lacks, fails with `range-end-not-found`.
+
+tree in:
+
+```yaml
+functional specs:
+  - {id: alpha, markdown: ":Implementation: does alpha."}
+  - {id: beta, markdown: ":Implementation: does beta."}
+  - {id: gamma, markdown: ":Implementation: does gamma."}
+```
+
+asked:
+
+```yaml
+- {question: range, start: alpha, end: delta}
+```
+
+answer:
+
+```yaml
+- error:
+    name: range-end-not-found
+    fields: {end: delta, func_ids: [alpha, beta, gamma]}
+```
+
+# range-end-ahead-of-start
+A range from `gamma` to `alpha` fails with `range-start-after-end`.
+
+tree in:
+
+```yaml
+functional specs:
+  - {id: alpha, markdown: ":Implementation: does alpha."}
+  - {id: beta, markdown: ":Implementation: does beta."}
+  - {id: gamma, markdown: ":Implementation: does gamma."}
+```
+
+asked:
+
+```yaml
+- {question: range, start: gamma, end: alpha}
+```
+
+answer:
+
+```yaml
+- error:
+    name: range-start-after-end
+    fields: {start: gamma, end: alpha}
+```
+
+***acceptance tests***

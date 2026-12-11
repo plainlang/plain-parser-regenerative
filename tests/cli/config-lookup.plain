@@ -1,0 +1,202 @@
+---
+module: cli
+func_id: config-lookup
+---
+
+***conformance tests***
+
+# template-dir-from-config
+`plain-parser parse proj/main.plain`, run in the directory holding `proj` and `lib`, prints the success form with the modules `base` and `main` and exits with 0.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`proj/config.yaml`:
+
+```yaml
+template-dir: ../lib
+```
+
+# config-in-working-directory
+`plain-parser parse proj/main.plain`, run in the directory holding `proj`, `lib` and `config.yaml`, prints the success form with the modules `base` and `main`.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`config.yaml`:
+
+```yaml
+template-dir: lib
+```
+
+# entry-directory-is-working-directory
+`plain-parser parse main.plain`, run in `proj`, prints the success form with the modules `base` and `main`, one `config.yaml` found.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`proj/config.yaml`:
+
+```yaml
+template-dir: ../lib
+```
+
+# missing-config-not-an-error
+`plain-parser parse main.plain --config-name other.yaml`, run where no `other.yaml` exists, exits with 0 and prints nothing on standard error.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+# config-in-both-places
+`plain-parser parse proj/main.plain`, run in the directory holding `proj`, `lib` and a `config.yaml` of its own, exits with 2 and prints nothing on standard output.
+- It prints an error message ending with `[config-file-in-two-places]` on standard error, the message naming `proj` and the working directory.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`proj/config.yaml`:
+
+```yaml
+template-dir: ../lib
+```
+
+`config.yaml`:
+
+```yaml
+{}
+```
+
+***acceptance tests***
+
+# both-places-before-entry
+`plain-parser parse proj/missing.plain`, run in the directory holding `proj` and a `config.yaml` of its own, exits with 2 and prints an error message ending with `[config-file-in-two-places]` on standard error, `proj` holding no `missing.plain`.
+
+`proj/config.yaml`:
+
+```yaml
+template-dir: ../lib
+```
+
+`config.yaml`:
+
+```yaml
+{}
+```

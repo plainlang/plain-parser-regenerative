@@ -1,0 +1,13 @@
+{% assign c = ":Crate:" %}
+***definitions***
+
+- {{ c | code_variable }} is a box.
+
+***implementation reqs***
+
+- :Implementation: stores each :Crate:.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.

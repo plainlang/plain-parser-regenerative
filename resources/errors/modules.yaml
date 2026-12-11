@@ -1,0 +1,43 @@
+# Errors of how modules build on each other through import and requires.
+
+missing-implementation-reqs:
+  message: "Plain syntax error: Module '{module}' defines functionalities but specifies no implementation reqs. At least one implementation req is required. Implementation reqs are not inherited through 'requires' — add them to this module, or 'import' a module that provides them."
+  fields: {}
+  parts:
+    module: "the `file` of its `about`, without `.plain`"
+
+missing-functional-specs:
+  message: "Module '{module}' does not have any functionality specified. At least one functionality is required for rendering."
+  fields: {}
+  parts:
+    module: "the `file` of its `about`, without `.plain`"
+
+circular-import:
+  message: "Plain syntax error: Circular import detected: {module}."
+  fields:
+    module: {type: text}
+
+imported-module-with-functional-specs:
+  message: "Module '{module}' is imported but contains functional specs. Imported modules may only provide definitions, implementation reqs, and test reqs — use 'requires' instead of 'import' if this module's functionalities should be built on."
+  fields:
+    module: {type: text}
+
+circular-requires:
+  message: "Plain syntax error: Circular required module detected: {module}."
+  fields:
+    module: {type: text}
+
+required-modules-not-in-one-line:
+  message: "Plain syntax error: There must be a fixed order how required modules are dependent ({module})."
+  fields:
+    module: {type: text}
+
+definition-from-requires-uses-concept-not-required:
+  message: "Plain syntax error: Module '{module}' receives definitions that use concepts it does not see:\n{lines}"
+  fields:
+    concepts: {type: list of text}
+    definitions: {type: list of text}
+    homes: {type: list of text}
+  parts:
+    module: "the `file` of its `about`, without `.plain`"
+    lines: "one line for each concept of {concepts}: two spaces, the concept, `, used in `, in backticks its definition of {definitions}, `: add '`, its module of {homes} and `' to requires.`, the lines joined with line feeds"

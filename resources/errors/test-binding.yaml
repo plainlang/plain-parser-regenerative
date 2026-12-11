@@ -1,0 +1,27 @@
+# Errors of how the test plain files of a project bind to its functionalities and use its concepts.
+
+test-file-for-missing-functionality:
+  message: "Plain syntax error: Test plain file '{file}' binds to functionality '{module}:{func_id}', which module '{module}' does not have."
+  fields:
+    file: {type: text}
+    module: {type: text}
+    func_id: {type: text}
+
+functionality-without-test-file:
+  message: "Functionality {module}:{func_id} has no test plain file. Add one, by convention tests/{module}/{func_id}.plain, with the add-test-scenarios skill."
+  fields: {}
+  parts:
+    module: "the `file` of its `about`, without `.plain`"
+
+undefined-concept-in-scenario:
+  message: "Syntax error in test plain file '{file}': Concept {concept} used in scenario `{scenario_id}` is not defined in module '{module}'."
+  fields:
+    concept: {type: text}
+    module: {type: text}
+
+duplicate-scenario-id-across-files:
+  message: "Plain syntax error: Syntax error in test plain file '{file}': Duplicate scenario-id `{scenario_id}` for functionality '{module}:{func_id}'; it is first used in test plain file '{first_file}'."
+  fields:
+    module: {type: text}
+    func_id: {type: text}
+    first_file: {type: text}

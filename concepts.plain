@@ -1,0 +1,92 @@
+---
+description: The concept checks a project read runs on each module of the requires chain, duplicate, required, received and undefined concepts, definition cycles, and the definition sort.
+requires:
+  - chain
+import:
+  - plain-terms
+  - concepts-stack
+---
+
+***definitions***
+
+- :UsedConcepts: of an item are its :ConceptToken: matches that are not :PredefinedConcept: entries.
+
+- :DefinitionGraph: of a module has an edge from each concept a definition item uses to each concept that item defines.
+  - The concepts an item defines are left out of the concepts it uses.
+
+- :DefinitionOrder: is an order of a module's definition items in which each item follows every other item defining a concept it uses.
+  - Its ties are broken as the definition sort states.
+
+***test reqs***
+
+- :ConformanceTests: of this module call :ReadProject: alone.
+
+***functional specs***
+
+# duplicate-concepts
+Each concept is defined once among a module's own, imported and received definitions, and no :PredefinedConcept: is defined.
+  - A module that breaks this fails with one `concept-defined-twice` of :ConceptErrors:, its `concepts` being each such concept once, in the order of their first definitions, and its `about` holding only `file`.
+
+# required-concepts
+Every concept that a module's imports list in `required_concepts` is defined by that module's own or imported definitions.
+  - One definition satisfies every import that requires the concept.
+  - The concepts a module lists in its own `required_concepts` are checked only where it is imported, never for the entry module that lists them.
+  - A required concept left undefined fails with `required-concept-not-defined` of :ConceptErrors:, its `concepts` being each missing concept once, in the order the imports list them, and its `about` holding only `file`.
+
+# required-concepts-passed-up
+An :ImportedModule: that neither defines nor lists a concept its own imports require passes the requirement on to its importer, so a concept required further down the imports is checked like one the module's own imports list.
+
+# required-concepts-through-requires
+A required concept is satisfied only by the importer's own or imported definitions, never by one of its :ReceivedDefinitions:.
+  - The concepts a :RequiredModule: lists in its own `required_concepts` are not checked.
+
+# received-use
+Every concept that a received definition uses, and that a module the receiving module requires exports, directly or through further requires, is one the receiving module sees.
+  - The receiving module sees a concept its own or imported definitions define, or that it receives from a module it lists in `requires`.
+  - A module that receives a definition using a concept it does not see fails with `definition-from-requires-uses-concept-not-required` of :ModuleErrors:, its `concepts` being each such concept once, in the order the received definitions first use them, and its `about` holding only `file`.
+  - Its `definitions` are, for each concept, the text of the received definition that first uses it.
+  - Its `homes` are, for each concept, the `name` in `modules` of the module that exports it, the one closest to the root when several do.
+  - A concept that no module it requires exports gives no `definition-from-requires-uses-concept-not-required`.
+
+# undefined-concepts
+Every :UsedConcepts: entry of the items and functionality bodies of a module is defined by its own, imported or received definitions.
+  - Each entry that is not fails with `undefined-concept` of :ConceptErrors:, its `concept` being the concept and its `markdown` the :ItemText: that uses it.
+  - An item that a module imports or receives is checked against that module's definitions.
+  - A concept that `required-concept-not-defined` or `definition-from-requires-uses-concept-not-required` names in a module does not count as undefined there.
+
+# definition-cycles
+The :DefinitionGraph: of a module has no cycle, else the module fails with `circular-definitions` of :ConceptErrors:, its `about` holding only `file`.
+  - A concept used in its own definition makes no cycle, also when that item defines several concepts and uses one of them.
+  - A cycle is written from its earliest-defined concept, each concept followed by one its definition uses.
+  - A module whose tree uses an undefined concept is still checked for cycles.
+  - A module that fails with `concept-defined-twice`, or whose tree holds a definition item that fails with `invalid-concept-name` or `definition-not-starting-with-concept`, gives no `circular-definitions`.
+  - A module that fails with `circular-definitions` keeps its tree, and the order of its definitions is not promised.
+
+# elementary-cycles
+`circular-definitions` lists the elementary cycles of the :DefinitionGraph:, its `count` being how many there are, up to eleven.
+  - A `count` of eleven means more than ten.
+  - Its `cycles` hold each cycle once, ordered by the definition position of its first concept.
+  - Each cycle is written as its concepts joined with ` -> `, ending with its first concept again.
+
+# cycle-order
+Cycles with the same first concept are listed by length, then by the definition positions of their concepts in order.
+  - With more than ten cycles, only eleven are taken, and `cycles` lists the first ten of those in that order.
+  - The eleven taken are those that come first when cycles are compared by the definition positions of their concepts, taken from the first concept to the concept whose definition uses it, then to the one whose definition uses that, and so on: `<A> -> <D> -> <B> -> <A>` is compared as `<A>`, `<B>`, `<D>`, and a cycle that runs out first comes first.
+
+# concept-check-reach
+The checks of this module run on the :SectionTree: of each module of :RequiresChain:, with its imports merged and its :ReceivedDefinitions: added.
+  - A module with an :UnmergedImport: gives none of their findings.
+  - After a :RequiresWalkFault:, no module gives any of their findings.
+
+# definition-sort
+The definitions of a module, its received ones included, are put in :DefinitionOrder:, placing concepts in rounds.
+  - The concepts are numbered in the order they first appear, reading the definition items in module order.
+  - Within an item, its defined concepts come first, then the concepts it uses in reading order.
+  - The first round places, by number, each concept that uses no other.
+  - Each later round places each concept whose used concepts are now all placed.
+  - Within a round, concepts are ordered by the place, in the round before, of the last-placed concept they use.
+  - Ties keep the order of the items defining them.
+  - A concept's place is its own place in its round, never the place its item takes, also when its item defines several concepts.
+  - Each item takes the place of the concept it defines, and an item defining several concepts the place of the last of them.
+  - Items defining `Order` using `Item` and `Customer`, `Item` using `Product`, then `Customer` and `Product` using none, are sorted `Customer`, `Product`, `Item`, `Order`.
+  - The sort gives no error.

@@ -1,0 +1,29 @@
+---
+description: Python stack lines for the cli core module.
+import:
+  - stack-common
+required_concepts: [":CommandLine:", ":ParseDocument:", ":Config:"]
+---
+
+***definitions***
+
+- :CliApi: is [cli.pyi](template/python/api/cli.pyi), the pinned surface of `plain_parser.cli`.
+
+***implementation reqs***
+
+- :CommandLine: is `main` of :CliApi:, `None` standing for the arguments of the process, giving the exit code.
+
+- The command-line arguments are read with `argparse`.
+  - The usage text and the usage error lines are those `argparse` writes.
+
+- `config-file-in-two-places`, `config-file-not-readable` and `conformance-script-without-tests-folder` are reported through `error` of the top-level `argparse` parser.
+
+- :Config: is read with PyYAML's `SafeLoader`, except that a key met twice in one mapping fails.
+
+- :ParseDocument: is `json.dumps` with `indent=2` and `ensure_ascii=False`, followed by one newline.
+
+- :ParseDocument: is written as UTF-8 bytes to `sys.stdout.buffer`.
+
+***test reqs***
+
+- :ConformanceTests: of this module run the commands through `main` or the installed `plain-parser` script, never through private functions.

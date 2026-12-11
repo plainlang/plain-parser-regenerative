@@ -1,0 +1,24 @@
+---
+module: cli
+func_id: check-ok
+---
+
+***conformance tests***
+
+# ok-line
+`plain-parser check ./main.plain` prints the one line `./main.plain: OK` on standard output, exits with 0 and prints nothing on standard error.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+***acceptance tests***

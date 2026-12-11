@@ -1,0 +1,57 @@
+---
+module: project
+func_id: test-file-reading
+---
+
+***conformance tests***
+
+# file-named-from-entry-directory
+:ReadProject: given `proj/main.plain` names each test file by its path from `proj`, through the symlink `elsewhere` too, and gives `entry-point` the scenarios of both, and reads no file without the suffix `.plain`.
+- :TemplateDirs: are `proj` alone.
+- :TestsFolders: are `proj/tests`, then `elsewhere`.
+- `proj/main.plain` is the well-formed module.
+- `proj/tests/main/entry-point.plain` is the well-formed test file.
+- `proj/tests/main/notes.md` holds the bytes `FF FE`.
+- `elsewhere` is a symlink to `real-elsewhere`.
+
+`real-elsewhere/t2.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs-elsewhere
+It runs from elsewhere.
+
+***acceptance tests***
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    functional specs:
+    - id: entry-point
+      conformance_tests:
+      - id: runs
+        text: It runs.
+      - id: runs-elsewhere
+        text: It runs from elsewhere.
+test files:
+- name: tests/main/entry-point.plain
+  module: main
+  func_id: entry-point
+- name: ../elsewhere/t2.plain
+  module: main
+  func_id: entry-point
+resources: {}
+findings: []
+```
+
+***acceptance tests***

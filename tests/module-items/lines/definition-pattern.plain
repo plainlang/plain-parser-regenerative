@@ -1,0 +1,63 @@
+---
+module: module-items
+func_id: definition-pattern
+---
+
+***conformance tests***
+
+# lines-of-link-and-definition-faults
+A definition item with no definition has its item's line, 3, a link to a URL in a nested item has the nested item's line, 8, and a link to a URL in an item's second paragraph has the paragraph's line, 11.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- A board is a set of lanes.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+  - It reads [notes](https://example.com/notes.md).
+- It reads one module.
+
+  It reads [plan](https://example.com/plan.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: definition-not-starting-with-concept
+  fields:
+    markdown: "- A board is a set of lanes."
+  about:
+    file: main.plain
+    section: definitions
+    item: 1
+  line: 3
+- name: link-not-relative
+  fields:
+    text: notes
+    target: https://example.com/notes.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 1
+  line: 8
+- name: link-not-relative
+  fields:
+    text: plan
+    target: https://example.com/plan.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+  line: 11
+```
+
+***acceptance tests***

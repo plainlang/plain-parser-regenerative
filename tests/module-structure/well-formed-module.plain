@@ -1,0 +1,52 @@
+---
+module: module-structure
+func_id: well-formed-module
+---
+
+***conformance tests***
+
+# well-formed-module-read
+The well-formed module gives this result, with no finding, and the result holds these parts and no others: a result with any other part fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+result:
+
+```yaml
+name: main
+frontmatter: {}
+text: |
+  ***implementation reqs***
+
+  - :Implementation: is built from this module alone.
+
+  ***functional specs***
+
+  # entry-point
+  :Implementation: has an entry point.
+included templates: {}
+code variables: []
+tree:
+  implementation reqs:
+  - markdown: "- :Implementation: is built from this module alone."
+  functional specs:
+  - id: entry-point
+    markdown: ":Implementation: has an entry point."
+    linked_resources: []
+    conformance_tests: []
+    acceptance_tests: []
+findings: []
+```
+
+***acceptance tests***

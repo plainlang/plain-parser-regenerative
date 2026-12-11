@@ -1,0 +1,80 @@
+---
+module: chain
+func_id: chain-parse-result
+---
+
+***conformance tests***
+
+# required-modules-both-reported
+:ReadProject: given `main.plain` fails with `missing-functional-specs` in `base.plain` and with `missing-implementation-reqs` in `upper.plain`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - middle
+  - upper
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`upper.plain`:
+
+```plain
+---
+requires:
+  - middle
+---
+***functional specs***
+
+# upper-step
+:Implementation: does the upper step.
+```
+
+`middle.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: follows the middle rule.
+
+***functional specs***
+
+# middle-step
+:Implementation: does the middle step.
+```
+
+`base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+```
+
+findings:
+
+```yaml
+- name: missing-functional-specs
+  fields: {}
+  about:
+    file: base.plain
+- name: missing-implementation-reqs
+  fields: {}
+  about:
+    file: upper.plain
+```
+
+***acceptance tests***

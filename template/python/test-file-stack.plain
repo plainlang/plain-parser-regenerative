@@ -1,0 +1,14 @@
+---
+description: Python library hooks for the test-file core module.
+import:
+  - stack-common
+required_concepts: [":ReadTestFile:", ":TestFileResult:", ":Scenario:", ":LinkedResource:"]
+---
+
+***implementation reqs***
+
+- :ReadTestFile: is `read_test_file` of :PackageApi:.
+
+- :TestFileResult: is the dataclass `TestFileResult` of :PackageApi:; an absent part is `None`, and each :Scenario: is a `dict` with the keys `id`, `text`, `linked_resources` and, when it records one, `code_variables`.
+
+- mistletoe parses a :Scenario:'s text with a `MarkdownRenderer` active and writes it back, each :LinkedResource: by its `render_link`.

@@ -1,0 +1,4 @@
+---
+module: main
+func_id: entry-point
+---

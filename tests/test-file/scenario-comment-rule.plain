@@ -1,0 +1,155 @@
+---
+module: test-file
+func_id: scenario-comment-rule
+---
+
+***conformance tests***
+
+# comment-above-heading
+A heading line directly under a comment line opens its scenario.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+> A note.
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+conformance tests:
+
+```yaml
+- id: runs
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# comment-above-section-line
+A section line and a `##` line, each directly under a comment line, fail, and a `***` line there fails as a section line.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+> Smoke tests.
+***conformance tests***
+
+# runs
+It runs.
+
+> A note.
+## Sub
+
+> Last note.
+***
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: test-file-line-joined-to-comment
+  fields: {}
+  about:
+    file: tests/main/entry-point.plain
+- name: test-file-line-joined-to-comment
+  fields: {}
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+    scenario_id: runs
+- name: unknown-test-file-section
+  fields:
+    raw: "***"
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+```
+
+# bullet-and-break-under-comments
+A bullet item, a thematic break `---` and an HTML block directly under comment lines each start a block of their own and are part of the text.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# runs
+It runs.
+
+> A note.
+- It prints a line.
+
+> Another note.
+---
+
+> A third note.
+<div>x</div>
+
+***acceptance tests***
+```
+
+conformance tests:
+
+```yaml
+- id: runs
+  text: "It runs.\n\n- It prints a line.\n\n---\n\n<div>x</div>"
+```
+
+findings:
+
+```yaml
+[]
+```
+
+***acceptance tests***
+
+# joined-lines-hide-own-fault
+A text line ahead of the first section line, a misspelled section line and a text line ahead of a section's first heading, each directly under a comment line, each fail only as joined to the comment.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+> Smoke tests.
+These are smoke tests.
+
+> Another note.
+***conformance test***
+
+***conformance tests***
+
+> A note.
+Smoke tests.
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: test-file-line-joined-to-comment
+  fields: {}
+  about:
+    file: tests/main/entry-point.plain
+- name: test-file-line-joined-to-comment
+  fields: {}
+  about:
+    file: tests/main/entry-point.plain
+- name: test-file-line-joined-to-comment
+  fields: {}
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+```

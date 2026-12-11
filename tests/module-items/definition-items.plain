@@ -1,0 +1,61 @@
+---
+module: module-items
+func_id: definition-items
+---
+
+***conformance tests***
+
+# names-not-concept-tokens
+{% raw %}
+A name that a code variable writes as `Bad name`, a name with a space after a comma with no space and a name with a letter outside ASCII each fail with the name as written with its value, the sound name beside them passes, and a second definition in a nested item is not checked.
+
+`main.plain`:
+
+```plain
+{% assign n = "Bad name" %}
+***definitions***
+
+- :{{ n | code_variable }}: is a unit of work.
+
+- <Task>,:My Job:,
+  :Tâche: are units of work.
+  - :Not checked: is a second definition.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: invalid-concept-name
+  fields:
+    candidate: ":Bad name:"
+  about:
+    file: main.plain
+    section: definitions
+    item: 1
+- name: invalid-concept-name
+  fields:
+    candidate: ":My Job:"
+  about:
+    file: main.plain
+    section: definitions
+    item: 2
+- name: invalid-concept-name
+  fields:
+    candidate: ":Tâche:"
+  about:
+    file: main.plain
+    section: definitions
+    item: 2
+```
+{% endraw %}
+
+***acceptance tests***

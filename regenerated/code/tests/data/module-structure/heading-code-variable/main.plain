@@ -1,0 +1,9 @@
+{% assign id = "Bad_Id" %}
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# {{ id | code_variable }}
+:Implementation: has an entry point.

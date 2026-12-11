@@ -1,0 +1,17 @@
+# Errors of the command line itself.
+
+config-file-in-two-places:
+  message: "Config file '{config_name}' was found in two locations:\n  - Plain file directory: {plain_file_directory}\n  - Current working directory: {working_directory}\nRemove the config file from one of these locations to resolve the ambiguity."
+  fields:
+    config_name: {type: text}
+    plain_file_directory: {type: path, from: machine}
+    working_directory: {type: path, from: machine}
+
+config-file-not-readable:
+  message: "Error reading config file: {error}"
+  fields:
+    error: {type: text, from: machine}
+
+conformance-script-without-tests-folder:
+  message: "conformance-tests-script is set in the config file, but no tests folder is given. Pass --tests-folder or set tests-folder in the config file."
+  fields: {}

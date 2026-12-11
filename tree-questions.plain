@@ -1,0 +1,65 @@
+---
+description: The questions a caller asks of a module's tree, its func-ids in order, the texts that specify one func-id, its linked files, and the concepts a text uses that it does not define.
+requires:
+  - test-file
+import:
+  - plain-terms
+  - tree-questions-stack
+---
+
+***definitions***
+
+- :FunctionalityWalk: lists the func-ids of a :SectionTree: and answers the first, the next and the previous one, those ahead of one, and the range between two.
+
+- :SpecificationAssembler: gives the texts that specify one func-id of a :SectionTree:.
+
+- :ResourceCollector: gives the :LinkedResource: entries of a :SectionTree:, each as its `text`, its `target` and `sections`, the list of section names it appears in.
+
+- :ConceptQuery: gives, for a text and a :SectionTree:, the concepts the text uses that the tree does not define.
+
+***test reqs***
+
+- :ConformanceTests: of this module read no file: each scenario asks the questions of its `asked` block of the :SectionTree: its `tree in` block holds, and compares each answer, or its error, with its entry in the `answer` block.
+
+- A scenario of this module shows no file, and its blocks are `tree in`, `asked` and `answer`, each holding YAML.
+  - `tree in` holds a :SectionTree:, and a part the schema always gives and the block leaves out, such as `conformance_tests`, is given empty before the questions are asked.
+  - `asked` holds a list of questions, each a mapping with `question`, one of `func-ids`, `first`, `next`, `previous`, `ahead`, `range`, `is func-id`, `specifications`, `links` and `undefined concepts`, and its arguments by name, `func_id`, `start`, `end`, `keep code variables`, `sections`, `scenarios` and `text`, an argument left out being not given.
+  - `answer` holds one entry per question, in order: its answer, compared exactly, `null` standing for no func-id and for no code variables, or for a question that fails, `error` holding the error's `name` and `fields`, compared as a :Finding:'s are.
+  - An answer of `specifications` holds each text under its section's name, the scenarios under `conformance_tests` and `acceptance_tests`, and the code variables under `code variables`, a mapping from name to value; one of `links` holds the list of entries.
+
+***functional specs***
+
+# functionality-walk
+:FunctionalityWalk: lists the func-ids of a :SectionTree: in module order, gives the first of them and, for a func-id of the tree, gives the next one, the previous one, those ahead of it, and the range from it to another.
+  - A tree without a :Functionality: has no first func-id, the last func-id has no next one and the first has no previous one.
+  - A range runs from its start through its end, both included, or through the last func-id when it has no end, so a start equal to the end gives that one func-id.
+  - It also tells whether a text is a func-id.
+  - A func-id the tree lacks fails with `func-id-not-found` of :TreeQuestionErrors:, its `func_id` being that func-id, when asked for the next, the previous or those ahead of it.
+  - A range whose start the tree lacks fails with `range-start-not-found`, its `func_ids` being the tree's func-ids.
+  - Else a range whose end the tree lacks fails with `range-end-not-found`, with the same `func_ids`.
+  - Else a range with an end ahead of its start fails with `range-start-after-end`.
+  - Each of these range errors has as its `start` or `end` the func-id given.
+
+# specification-assembly
+:SpecificationAssembler: gives, for a func-id of a :SectionTree:, the `markdown` of every list-section item and of every :Functionality: up to and including it, and the `id` and `text` of each scenario of that func-id, conformance then acceptance.
+  - The result holds a key for every :SectionName: and for the scenarios, with an empty list for a section the tree lacks.
+  - In each text, the `{% raw %}{{ <name> }}{% endraw %}` of every code variable its entry records is replaced by its value, unless the caller asks to keep it.
+  - It also gives each name these entries record once, with its value, or no code variables when they record none.
+  - A name these entries record with a second value fails with `code-variable-with-two-values` of :TreeQuestionErrors:, its `first_value` being the first value met, reading the entries in order, and its `second_value` the first value that differs from it.
+  - A func-id the tree lacks fails with `func-id-not-found`, its `func_id` being that func-id.
+
+# resource-collection
+:ResourceCollector: gives one entry per distinct :LinkedResource: of a :SectionTree:, with the section name of each place it appears in.
+  - The entries are sorted by text, comparing by Unicode code point, so `b`, `B`, `a` and `é` come as `B`, `a`, `b`, `é`.
+  - A section name is added once per place.
+  - It visits the sections in :SectionName: order.
+  - Only the sections named are visited, and every section when none is named.
+  - The functionalities are visited up to and including the func-id, or all of them when none is given, and the other sections whole.
+  - When asked, the links of a functionality's scenarios are visited right after it and counted under `functional specs`, those of the given func-id alone when one is given.
+  - A text met with a second target fails with `same-link-text-for-two-files` of :TreeQuestionErrors:, and a target met with a second text with `same-file-under-two-link-texts`, each with the `text` and `target` of the link met second.
+  - A func-id the tree lacks fails with `func-id-not-found`.
+
+# concept-query
+:ConceptQuery: gives each :ConceptToken: of a text that is no :DefinedConcept: of the tree's `definitions` and no :PredefinedConcept:, once, in the order of its first use.
+  - It reads each `definitions` entry with the `{% raw %}{{ <name> }}{% endraw %}` of every code variable the entry records written as its value.
+  - :ConceptQuery: gives no error.

@@ -1,0 +1,210 @@
+---
+module: project
+func_id: test-file-binding
+---
+
+***conformance tests***
+
+# binds-to-required-module
+:ReadProject: given `main.plain` binds `tests/base/base-step.plain` to the functionality `base-step` of `lib/base`, which `main` requires.
+- :TestsFolders: are `tests`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - lib/base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`tests/base/base-step.plain`:
+
+```plain
+---
+module: lib/base
+func_id: base-step
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+result:
+
+```yaml
+modules:
+- name: lib/base
+  tree:
+    functional specs:
+    - id: base-step
+      conformance_tests:
+      - id: runs
+        text: It runs.
+- name: main
+test files:
+- name: tests/base/base-step.plain
+  module: lib/base
+  func_id: base-step
+resources: {}
+findings: []
+```
+
+# other-module-passed-over
+:ReadProject: given `main.plain` lists no test file and has no finding, the file of `other` passed over and its body, which holds a Liquid fault, not read.
+- `main.plain` is the well-formed module.
+- :TestsFolders: are `tests`.
+
+`tests/other/step.plain`:
+
+{% raw %}
+```plain
+---
+module: other
+func_id: step
+---
+Not read {% if %}.
+```
+{% endraw %}
+
+result:
+
+```yaml
+modules:
+- name: main
+test files: []
+resources: {}
+findings: []
+```
+
+# other-module-extra-key
+:ReadProject: given `main.plain` fails with `test-file-unknown-frontmatter-key` for the file of `other`, whose :Frontmatter: is checked in full before the file is passed over.
+- `main.plain` is the well-formed module.
+- :TestsFolders: are `tests`.
+
+`tests/other/step.plain`:
+
+```plain
+---
+module: other
+func_id: step
+owner: someone
+---
+Not read.
+```
+
+findings:
+
+```yaml
+- name: test-file-unknown-frontmatter-key
+  fields:
+    key: owner
+  about:
+    file: tests/other/step.plain
+```
+
+# func-id-not-string
+:ReadProject: given `main.plain` fails with `test-file-for-missing-functionality` for a file whose `func_id` is `5`, read as the text `5`.
+- `main.plain` is the well-formed module.
+- :TestsFolders: are `tests`.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: 5
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: test-file-for-missing-functionality
+  fields:
+    file: tests/main/entry-point.plain
+    module: main
+    func_id: "5"
+  about:
+    file: tests/main/entry-point.plain
+```
+
+***acceptance tests***
+
+# no-tree-no-binding
+:ReadProject: given `main.plain`, which holds a stray paragraph, fails with `text-outside-functional-specs` alone, although `tests/t.plain` binds to `nope`, a functionality `main` lacks, and its scenario `runs` uses `<Task>`, which `main` does not define.
+- :TestsFolders: are `tests`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+Stray paragraph.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`tests/t.plain`:
+
+```plain
+---
+module: main
+func_id: nope
+---
+
+***conformance tests***
+
+# runs
+It runs each <Task>.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: text-outside-functional-specs
+  fields:
+    raw: Stray paragraph.
+  about:
+    file: main.plain
+    section: implementation reqs
+```

@@ -1,0 +1,14 @@
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+See [the notes][n].
+
+[n]: notes.md
+
+***acceptance tests***
+

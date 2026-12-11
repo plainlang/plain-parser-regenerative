@@ -1,0 +1,256 @@
+---
+module: concepts
+func_id: definition-sort
+---
+
+***conformance tests***
+
+# unrelated-definitions-keep-order
+:ReadProject: given `main.plain` has `main` with the definitions of `<Board>` and then `<Task>`.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - middle
+---
+***definitions***
+
+- <Board> is a set of lanes.
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`middle.plain`:
+
+```plain
+---
+import:
+  - shared
+required_concepts:
+  - "<Board>"
+---
+***implementation reqs***
+
+- :Implementation: handles each <Board>.
+```
+
+`shared.plain`:
+
+```plain
+---
+required_concepts:
+  - "<Task>"
+---
+***implementation reqs***
+
+- :Implementation: handles each <Task>.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Board> is a set of lanes."
+    - markdown: "- <Task> is a unit of work."
+findings: []
+```
+
+# later-round-in-release-order
+:ReadProject: given `main.plain` has `main` with the definitions of `<Board>`, `<Task>`, `<Card>`, `<Rack>`, `<Lane>` and `<Dock>`, in that order, `<Card>` and `<Rack>` in the order of their items.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Dock> moors a <Rack>.
+
+- <Board> is a set of lanes.
+
+- <Task> is a unit of work.
+
+- <Lane> holds each <Task>.
+
+- <Card> names a <Board>.
+
+- <Rack> leans on a <Board>.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Board> is a set of lanes."
+    - markdown: "- <Task> is a unit of work."
+    - markdown: "- <Card> names a <Board>."
+    - markdown: "- <Rack> leans on a <Board>."
+    - markdown: "- <Lane> holds each <Task>."
+    - markdown: "- <Dock> moors a <Rack>."
+findings: []
+```
+
+# received-definition-sorted-with-own
+:ReadProject: given `main.plain` has `main` with the received definition of `<Task>` ahead of its own of `<Board>`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - root
+---
+***definitions***
+
+- <Board> holds each <Task>.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`root.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Task>"
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: follows the root rule.
+
+***functional specs***
+
+# root-step
+:Implementation: does the root step.
+```
+
+result:
+
+```yaml
+modules:
+- name: root
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Task> is a unit of work."
+    - markdown: "- <Board> holds each <Task>."
+findings: []
+```
+
+# item-of-two-concepts-at-the-later
+:ReadProject: given `main.plain` has `main` with the definitions of `<Quay>`, of `<Xeno>` and `<Yard>`, of `<Wall>` and of `<Vane>`, in that order.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Wall> stands in a <Yard>.
+
+- <Vane> turns on a <Quay>.
+
+- <Xeno>, <Yard> are places.
+
+- <Quay> is a landing.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Quay> is a landing."
+    - markdown: "- <Xeno>, <Yard> are places."
+    - markdown: "- <Wall> stands in a <Yard>."
+    - markdown: "- <Vane> turns on a <Quay>."
+findings: []
+```
+
+# forward-uses-in-reading-order
+:ReadProject: given `main.plain` has `main` with the definitions of `<Task>`, `<Card>`, `<Lane>` and `<Board>`, in that order.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Board> holds a <Task>, a <Card> and a <Lane>.
+
+- <Lane> is a column.
+
+- <Card> is a note.
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Task> is a unit of work."
+    - markdown: "- <Card> is a note."
+    - markdown: "- <Lane> is a column."
+    - markdown: "- <Board> holds a <Task>, a <Card> and a <Lane>."
+findings: []
+```
+
+***acceptance tests***

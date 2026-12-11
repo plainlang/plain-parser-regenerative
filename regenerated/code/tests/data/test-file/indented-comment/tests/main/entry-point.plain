@@ -1,0 +1,15 @@
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs.
+   > Indented note.
+	> Tab note.
+
+It exits.
+
+***acceptance tests***

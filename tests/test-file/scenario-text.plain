@@ -1,0 +1,170 @@
+---
+module: test-file
+func_id: scenario-text
+---
+
+***conformance tests***
+
+# scenario-text-read
+The text of `runs` leaves out its comment line and the empty lines around it, and the scenario records no link.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# runs
+> A note.
+
+It runs.
+
+It exits.
+
+
+***acceptance tests***
+```
+
+conformance tests:
+
+```yaml
+- id: runs
+  text: "It runs.\n\nIt exits."
+  linked_resources: []
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# comment-between-paragraphs
+A comment line directly under a paragraph is left out of the text, and the empty line after it stays.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# runs
+It runs.
+> A note.
+
+It exits.
+
+***acceptance tests***
+```
+
+conformance tests:
+
+```yaml
+- id: runs
+  text: "It runs.\n\nIt exits."
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# code-variable-in-scenario
+{% raw %}
+A :CodeVariable: in the text is written as its name in braces, and the scenario records its name and value.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# runs
+Run {% include "entry.liquid", main_file: "app.py" %} and see hello.
+
+***acceptance tests***
+```
+
+`entry.liquid`:
+
+```liquid
+{{ main_file | code_variable }}
+```
+
+conformance tests:
+
+```yaml
+- id: runs
+  text: Run {{ main_file }} and see hello.
+  code_variables:
+  - name: main_file
+    value: app.py
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# comment-only-scenario
+A scenario whose only line is a comment line has no text and fails.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# runs
+> A note.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: scenario-without-text
+  fields:
+    scenario_id: runs
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+    scenario_id: runs
+```
+
+# bad-id-and-empty-text
+A heading with an invalid id and no text gives both faults, and neither is placed in a scenario.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# Runs
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: invalid-scenario-id
+  fields:
+    raw: Runs
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+- name: scenario-without-text
+  fields:
+    scenario_id: Runs
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+```
+
+***acceptance tests***

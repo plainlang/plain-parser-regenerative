@@ -1,0 +1,11 @@
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+See [x](https://a.b/c.plain), [](./d.md) and ![i](i.png).
+
+***acceptance tests***

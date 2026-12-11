@@ -1,0 +1,66 @@
+---
+module: module-items
+func_id: link-checks
+---
+
+***conformance tests***
+
+# not-relative-targets
+{% raw %}
+A link to a URL ending in `.plain`, written in angle brackets with a title, and a `mailto:` link in an item, a link whose target a code variable starts with an absolute path, and a link to an absolute path in a body each fail, the URL gives no other finding, and a link to `docs/notes.md` passes.
+
+`main.plain`:
+
+```plain
+{% assign d = "/srv" %}
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](<https://example.com/notes.plain> "Notes"), [mail](mailto:a@b.c) and [docs](docs/notes.md).
+- It reads [n]({{ d | code_variable }}/n.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: reads [spec](/srv/spec.md).
+```
+
+findings:
+
+```yaml
+- name: link-not-relative
+  fields:
+    text: notes
+    target: https://example.com/notes.plain
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: link-not-relative
+  fields:
+    text: mail
+    target: mailto:a@b.c
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: link-not-relative
+  fields:
+    text: n
+    target: /srv/n.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 3
+- name: link-not-relative
+  fields:
+    text: spec
+    target: /srv/spec.md
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+```
+{% endraw %}
+
+***acceptance tests***

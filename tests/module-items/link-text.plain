@@ -1,0 +1,111 @@
+---
+module: module-items
+func_id: link-text
+---
+
+***conformance tests***
+
+# not-plain-texts
+{% raw %}
+Links with an empty text, a text over two lines, a backtick, an escaped backtick, strong emphasis and a code span each fail, the reference-style one with strong emphasis for its text alone, an empty link to a URL fails twice, a text holding an inline HTML tag passes, and a text that is a code variable whose value holds a backtick or is empty fails.
+
+`main.plain`:
+
+```plain
+{% assign b = "a`b" %}{% assign e = "" %}
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [](empty.md), [a <b>c</b>](html.md) and [design
+  notes](lines.md).
+- See [note`s](tick.md).
+- See [note\`s](escaped.md), [**notes**][s] and [`notes`](code.md).
+- See [](https://example.com/notes.md).
+- See [{{ b | code_variable }}](tick-value.md) and [{{ e | code_variable }}](empty-value.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+[s]: strong.md
+```
+
+findings:
+
+```yaml
+- name: link-text-empty-or-not-plain
+  fields:
+    target: empty.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: link-text-empty-or-not-plain
+  fields:
+    target: lines.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: link-text-empty-or-not-plain
+  fields:
+    target: tick.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 3
+- name: link-text-empty-or-not-plain
+  fields:
+    target: escaped.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 4
+- name: link-text-empty-or-not-plain
+  fields:
+    target: strong.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 4
+- name: link-text-empty-or-not-plain
+  fields:
+    target: code.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 4
+- name: link-text-empty-or-not-plain
+  fields:
+    target: https://example.com/notes.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 5
+- name: link-not-relative
+  fields:
+    text: ""
+    target: https://example.com/notes.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 5
+- name: link-text-empty-or-not-plain
+  fields:
+    target: tick-value.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 6
+- name: link-text-empty-or-not-plain
+  fields:
+    target: empty-value.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 6
+```
+{% endraw %}
+
+***acceptance tests***

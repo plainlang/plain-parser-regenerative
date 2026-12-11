@@ -1,0 +1,331 @@
+---
+module: text
+func_id: frontmatter
+---
+
+***conformance tests***
+
+# empty-frontmatter
+A :Frontmatter: that holds nothing leaves its two lines empty in the text.
+
+`main.plain`:
+
+```plain
+---
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+text:
+
+```plain
+
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# blank-lines-before-frontmatter
+A :Frontmatter: after two blank lines is read, and lines 1 to 5 of the text are empty.
+
+`main.plain`:
+
+```plain
+
+
+---
+description: The source module.
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+text:
+
+```plain
+
+
+
+
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# scalars-are-text
+Every scalar value of the :Frontmatter: is the text written.
+
+`main.plain`:
+
+```plain
+---
+plain: 0.4
+description: yes
+count: !!int 3
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+frontmatter:
+
+```yaml
+plain: "0.4"
+description: "yes"
+count: "3"
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# frontmatter-not-liquid
+{% raw %}
+Liquid never runs over the :Frontmatter:.
+
+`main.plain`:
+
+```plain
+---
+description: Uses {{ name }} in text.
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+frontmatter:
+
+```yaml
+description: "Uses {{ name }} in text."
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# dashes-in-body-are-not-frontmatter
+A module whose first line is not a delimiter line has no :Frontmatter:, and its whole text is its text.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+---
+
+Notes.
+
+---
+
+More.
+```
+
+text:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+---
+
+Notes.
+
+---
+
+More.
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# invalid-yaml
+YAML that does not parse fails.
+
+`main.plain`:
+
+```plain
+---
+description: [unclosed
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: frontmatter-not-yaml
+  fields: {}
+  about:
+    file: main.plain
+```
+
+# duplicate-key
+A :Frontmatter: that holds the key `description` twice fails.
+
+`main.plain`:
+
+```plain
+---
+description: The source module.
+description: Again.
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: frontmatter-not-yaml
+  fields: {}
+  about:
+    file: main.plain
+```
+
+# frontmatter-not-mapping
+A :Frontmatter: that is a list fails.
+
+`main.plain`:
+
+```plain
+---
+- requires
+- base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: frontmatter-not-mapping
+  fields: {}
+  about:
+    file: main.plain
+```
+
+# base64-and-invalid-yaml
+A :Base64Blob: and YAML that does not parse are both reported.
+- `main.plain` is the file below with a space and 8192 `A` characters added at the end of its last line.
+
+`main.plain`:
+
+```plain
+---
+description: [unclosed
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: base64-data-in-plain-file
+  fields:
+    length: 8192
+  about:
+    file: main.plain
+- name: frontmatter-not-yaml
+  fields: {}
+  about:
+    file: main.plain
+```
+
+***acceptance tests***

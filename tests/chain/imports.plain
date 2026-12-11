@@ -1,0 +1,79 @@
+---
+module: chain
+func_id: imports
+---
+
+***conformance tests***
+
+# imports-merged-once
+:ReadProject: given `main.plain` has `modules` holding `main` alone, with the `implementation reqs` items of `shared`, `first`, `second` and its own, in that order, `shared` merged once although both imports reach it and its `requires` entry not followed.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - first
+  - second
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`first.plain`:
+
+```plain
+---
+import:
+  - shared
+---
+***implementation reqs***
+
+- :Implementation: follows the first rule.
+```
+
+`second.plain`:
+
+```plain
+---
+import:
+  - shared
+---
+***implementation reqs***
+
+- :Implementation: follows the second rule.
+```
+
+`shared.plain`:
+
+```plain
+---
+requires:
+  - gone
+---
+***implementation reqs***
+
+- :Implementation: follows the shared rule.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    implementation reqs:
+    - markdown: "- :Implementation: follows the shared rule."
+    - markdown: "- :Implementation: follows the first rule."
+    - markdown: "- :Implementation: follows the second rule."
+    - markdown: "- :Implementation: is built from this module alone."
+findings: []
+```
+
+***acceptance tests***

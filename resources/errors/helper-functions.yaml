@@ -1,0 +1,47 @@
+# Errors a question of a tree gives its caller.
+
+func-id-not-found:
+  message: "Functionality {func_id} does not exist."
+  fields:
+    func_id: {type: text}
+
+range-start-not-found:
+  message: "Invalid start functionality ID: {start}. Valid IDs are: {id_list}."
+  fields:
+    start: {type: text}
+    func_ids: {type: list of text}
+  parts:
+    id_list: "`[`, each of {func_ids} in single quotes, joined with `, `, then `]`"
+
+range-end-not-found:
+  message: "Invalid end functionality ID: {end}. Valid IDs are: {id_list}."
+  fields:
+    end: {type: text}
+    func_ids: {type: list of text}
+  parts:
+    id_list: "`[`, each of {func_ids} in single quotes, joined with `, `, then `]`"
+
+range-start-after-end:
+  message: "Start functionality ID: {start} must be before end functionality ID: {end}."
+  fields:
+    start: {type: text}
+    end: {type: text}
+
+code-variable-with-two-values:
+  message: "Code variable {name} has multiple values: {first_value} and {second_value}"
+  fields:
+    name: {type: text}
+    first_value: {type: text}
+    second_value: {type: text}
+
+same-link-text-for-two-files:
+  message: "The file {target} is linked to multiple linked resources with the same text: {text}"
+  fields:
+    target: {type: text}
+    text: {type: text}
+
+same-file-under-two-link-texts:
+  message: "The linked resource {text} is linked to multiple files: {target}"
+  fields:
+    text: {type: text}
+    target: {type: text}

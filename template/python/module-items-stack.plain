@@ -1,0 +1,10 @@
+---
+description: Python library hooks for the module-items core module.
+import:
+  - stack-common
+required_concepts: [":LinkedResource:", ":ItemText:"]
+---
+
+***implementation reqs***
+
+- A :LinkedResource: is a mistletoe `Link` token, written into the :ItemText: by the `render_link` of mistletoe's `MarkdownRenderer`.

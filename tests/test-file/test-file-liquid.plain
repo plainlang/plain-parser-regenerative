@@ -1,0 +1,238 @@
+---
+module: test-file
+func_id: test-file-liquid
+---
+
+***conformance tests***
+
+# liquid-writes-scenarios
+{% raw %}
+Liquid writes the conformance scenarios `step-1` and `step-2`.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+{% for step in (1..2) %}
+# step-{{ step }}
+It runs step {{ step }}.
+{% endfor %}
+
+***acceptance tests***
+```
+
+conformance tests:
+
+```yaml
+- id: step-1
+- id: step-2
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-from-entry-directory
+{% raw %}
+An `include` finds `steps.txt` in the directory the path is relative to, and the scenario it writes is read.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+{% include "steps.txt" %}
+
+***acceptance tests***
+```
+
+`steps.txt`:
+
+```text
+# runs
+It runs every step.
+```
+
+conformance tests:
+
+```yaml
+- id: runs
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# raw-block-kept-literal
+{% raw %}
+A `raw` block keeps its text literal.
+- The file below has the Liquid tag named raw directly before `{{ name }}` and the tag named endraw directly after it.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# runs
+It prints {{ name }}.
+
+***acceptance tests***
+```
+
+conformance tests:
+
+```yaml
+- id: runs
+  text: It prints {{ name }}.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# undefined-variable-names-file
+{% raw %}
+A variable nothing defines fails, naming the file by its path.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# runs
+It prints {{ name }}.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: undefined-liquid-variable
+  fields:
+    template: tests/main/entry-point.plain
+  about:
+    file: tests/main/entry-point.plain
+```
+
+conformance tests:
+
+```yaml
+null
+```
+
+acceptance tests:
+
+```yaml
+null
+```
+{% endraw %}
+
+# include-not-found
+{% raw %}
+An `include` of a template no directory holds fails, naming the template.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# runs
+{% include "steps.txt" %}
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: included-template-not-found
+  fields:
+    template: steps.txt
+  about:
+    file: tests/main/entry-point.plain
+```
+{% endraw %}
+
+# header-fault-and-liquid-fault
+{% raw %}
+A fault of the frontmatter and a Liquid fault of the body are both reported.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+owner: ana
+---
+
+***conformance tests***
+
+# runs
+It runs {{ nothing }}.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: test-file-unknown-frontmatter-key
+  fields:
+    key: owner
+  about:
+    file: tests/main/entry-point.plain
+- name: undefined-liquid-variable
+  fields:
+    template: tests/main/entry-point.plain
+  about:
+    file: tests/main/entry-point.plain
+```
+{% endraw %}
+
+***acceptance tests***
+
+# liquid-before-lines
+{% raw %}
+After a Liquid fault, the text line ahead of the first section line does not fail.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+Stray {{ nothing }}.
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: undefined-liquid-variable
+  fields:
+    template: tests/main/entry-point.plain
+  about:
+    file: tests/main/entry-point.plain
+```
+{% endraw %}
