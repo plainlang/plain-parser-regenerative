@@ -1,5 +1,6 @@
 spec: cli.plain
 template: template/python
-toolchain: python-3.11
+tools:
+  python: "3.11.18"
 setup: ops/setup.sh
 output: regenerated
