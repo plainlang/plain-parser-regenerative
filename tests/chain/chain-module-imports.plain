@@ -1,0 +1,72 @@
+---
+module: chain
+func_id: chain-module-imports
+---
+
+***conformance tests***
+
+# imports-in-every-chain-module
+:ReadProject: given `main.plain` has `modules` holding `base` and `main`, each with the item of `shared` ahead of its own `implementation reqs` item.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - shared
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+---
+import:
+  - shared
+---
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`shared.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the shared rule.
+```
+
+result:
+
+```yaml
+modules:
+- name: base
+  tree:
+    implementation reqs:
+    - markdown: "- :Implementation: follows the shared rule."
+    - markdown: "- :Implementation: follows the base rule."
+- name: main
+  tree:
+    implementation reqs:
+    - markdown: "- :Implementation: follows the shared rule."
+    - markdown: "- :Implementation: is built from this module alone."
+findings: []
+```
+
+***acceptance tests***

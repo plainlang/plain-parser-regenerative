@@ -1,0 +1,42 @@
+---
+module: text
+func_id: liquid-rendering
+---
+
+***conformance tests***
+
+# undefined-variable-line
+{% raw %}
+A variable that is not defined has the line of its output in the file, 8, its frontmatter's lines counted.
+
+`main.plain`:
+
+```plain
+---
+description: A module.
+---
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- It reads {{ nope }}.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: undefined-liquid-variable
+  fields:
+    template: main
+  about:
+    file: main.plain
+  line: 8
+```
+{% endraw %}
+
+***acceptance tests***

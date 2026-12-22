@@ -1,0 +1,63 @@
+---
+module: module-structure
+func_id: section-tree
+---
+
+***conformance tests***
+
+# implementation-reqs-marker-alone
+A module whose only line is the marker of `implementation reqs` has a tree holding only an empty `implementation reqs` list.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+```
+
+tree:
+
+```yaml
+implementation reqs: []
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# structure-fault-leaves-no-tree
+A module with a finding of a structure error has no tree.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- > A note.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+```
+
+tree:
+
+```yaml
+null
+```
+
+***acceptance tests***

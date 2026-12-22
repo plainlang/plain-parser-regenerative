@@ -1,0 +1,35 @@
+---
+module: cli
+func_id: check-command
+---
+
+***conformance tests***
+
+# check-prints-line
+`plain-parser check main.plain` prints three findings on standard error, in this order, and exits with 1.
+- The first is `main.plain: ` followed by the message of `concept-defined-twice`, its `concepts` being `<Task>`.
+- The second is `main.plain`, then `:` and the line 10, that of the nested item holding the link, then `: ` followed by the message of `link-target-not-found`, its `target` being `gone.md`.
+- The third is `main.plain`, then `:` and the line 11, then `: ` followed by the message of `undefined-concept`, its `concept` being `<Ghost>`.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Task> is a unit of work.
+
+- <Task> is a job.
+
+***implementation reqs***
+
+- :Implementation: is built.
+  - It follows [the notes](gone.md).
+- It uses <Ghost>.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+***acceptance tests***

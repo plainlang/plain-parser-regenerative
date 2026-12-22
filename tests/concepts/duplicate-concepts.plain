@@ -1,0 +1,220 @@
+---
+module: concepts
+func_id: duplicate-concepts
+---
+
+***conformance tests***
+
+# concept-defined-three-times
+:ReadProject: given `main.plain`, which defines `<Task>` three times, fails with one `concept-defined-twice`, its `concepts` being `<Task>` once.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Task> is a unit of work.
+
+- <Task> is a piece of work.
+
+- <Task> is a job.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: concept-defined-twice
+  fields:
+    concepts:
+    - "<Task>"
+  about:
+    file: main.plain
+```
+
+# predefined-concept-defined
+:ReadProject: given `main.plain`, which defines `:Implementation:`, fails with `concept-defined-twice`, its `concepts` being `:Implementation:`.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- :Implementation: is the code.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: concept-defined-twice
+  fields:
+    concepts:
+    - ":Implementation:"
+  about:
+    file: main.plain
+```
+
+# imported-concept-defined-again
+:ReadProject: given `main.plain`, which defines `<Task>` that its import `lib` defines too, fails with `concept-defined-twice` in `main.plain`, its `concepts` being `<Task>`.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - lib
+---
+***definitions***
+
+- <Task> is a piece of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib.plain`:
+
+```plain
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: follows the lib rule.
+```
+
+findings:
+
+```yaml
+- name: concept-defined-twice
+  fields:
+    concepts:
+    - "<Task>"
+  about:
+    file: main.plain
+```
+
+# received-concept-defined-again
+:ReadProject: given `main.plain`, which defines `<Task>` that it receives from `root`, fails with `concept-defined-twice` in `main.plain`, its `concepts` being `<Task>`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - root
+---
+***definitions***
+
+- <Task> is a piece of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`root.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Task>"
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: follows the root rule.
+
+***functional specs***
+
+# root-step
+:Implementation: does the root step.
+```
+
+findings:
+
+```yaml
+- name: concept-defined-twice
+  fields:
+    concepts:
+    - "<Task>"
+  about:
+    file: main.plain
+```
+
+# duplicates-in-first-definition-order
+:ReadProject: given `main.plain` fails with one `concept-defined-twice`, its `concepts` being `<Task>`, `<Board>` and `<Card>`, in that order.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Task> is a unit of work.
+
+- <Board> is a set of tasks.
+
+- <Card> is a note.
+
+- <Card> is a card.
+
+- <Board> is a board.
+
+- <Task> is a task.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: concept-defined-twice
+  fields:
+    concepts:
+    - "<Task>"
+    - "<Board>"
+    - "<Card>"
+  about:
+    file: main.plain
+```
+
+***acceptance tests***

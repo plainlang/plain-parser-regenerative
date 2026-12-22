@@ -1,0 +1,176 @@
+---
+module: chain
+func_id: import-lookup
+---
+
+***conformance tests***
+
+# import-subdirectory-name
+:ReadProject: given `main.plain` has `main` with the item of `lib/shared` ahead of its own.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - lib/shared
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/shared.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the shared rule.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    implementation reqs:
+    - markdown: "- :Implementation: follows the shared rule."
+    - markdown: "- :Implementation: is built from this module alone."
+findings: []
+```
+
+# import-include-from-template-dir
+{% raw %}
+:ReadProject: given `main.plain` has `main` with the line of `templates/glossary.plain` as its one definition, and the `implementation reqs` items of `library` and its own, in that order.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - library
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`library.plain`:
+
+```plain
+***definitions***
+
+{% include "glossary.plain" %}
+
+***implementation reqs***
+
+- :Implementation: follows the library rule.
+```
+
+`templates/glossary.plain`:
+
+```plain
+- <Task> is a unit of work.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Task> is a unit of work."
+    implementation reqs:
+    - markdown: "- :Implementation: follows the library rule."
+    - markdown: "- :Implementation: is built from this module alone."
+findings: []
+```
+{% endraw %}
+
+# import-include-not-found
+{% raw %}
+:ReadProject: given `main.plain` fails with `included-template-not-found` in `lib/library.plain`, its `template` being `glossary.plain`, when no file `glossary.plain` exists.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - lib/library
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/library.plain`:
+
+```plain
+***definitions***
+
+{% include "glossary.plain" %}
+
+***implementation reqs***
+
+- :Implementation: follows the library rule.
+```
+
+findings:
+
+```yaml
+- name: included-template-not-found
+  fields:
+    template: glossary.plain
+  about:
+    file: lib/library.plain
+```
+{% endraw %}
+
+# imported-not-utf8
+:ReadProject: given `main.plain`, which imports `lib/shared`, fails with `file-not-utf8` in `lib/shared.plain` when the bytes of `lib/shared.plain` are not UTF-8.
+- `lib/shared.plain` holds the line `***implementation reqs***`, a blank line and the line `- :Implementation: follows the shared rule. It serves caf` followed by the single byte `0xE9`, that line not ended.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - lib/shared
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: file-not-utf8
+  fields: {}
+  about:
+    file: lib/shared.plain
+```
+
+***acceptance tests***

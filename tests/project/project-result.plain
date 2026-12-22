@@ -1,0 +1,64 @@
+---
+module: project
+func_id: project-result
+---
+
+***conformance tests***
+
+# whole-result-shape
+:ReadProject: given `main.plain`, with the tests folder `tests`, which does not exist, has `modules` holding `main`, no test file and an empty `resources`.
+- `main.plain` is the well-formed module.
+- :TestsFolders: are `tests`.
+- The result holds these parts and no others, and its entry of `modules` is compared only in the parts the block shows.
+
+result:
+
+```yaml
+modules:
+- name: main
+test files: []
+resources: {}
+findings: []
+```
+
+# entry-without-tree
+:ReadProject: given `main.plain`, which holds a stray paragraph and exports `<Board>`, fails with `text-outside-functional-specs` alone and lists `main` in `modules` with its `name` alone.
+- The result and its entry of `modules` each hold these parts and no others.
+
+`main.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Board>"
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+Stray paragraph.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: text-outside-functional-specs
+  fields:
+    raw: Stray paragraph.
+  about:
+    file: main.plain
+    section: implementation reqs
+```
+
+modules:
+
+```yaml
+- name: main
+```
+
+***acceptance tests***

@@ -1,0 +1,89 @@
+---
+module: module-structure
+func_id: comments
+---
+
+***conformance tests***
+
+# line-below-include
+{% raw %}
+In a module with a four-line :Frontmatter:, a paragraph below an `include` that brings in three lines has its own line of the file, 9, an empty item and an item opening with a comment after it have lines 11 and 12, a line joined to a nested comment in the body has its own line, 20, not the comment's, 19, and a `#` heading inside an HTML block has its own line, 23, not the block's, 22.
+
+`main.plain`:
+
+```plain
+---
+description: Reqs.
+plain: "0.4"
+---
+***implementation reqs***
+
+{% include "reqs.plain" %}
+
+Stray text.
+
+-
+- > A note.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+> > A comment.
+It continues the comment.
+
+<details>
+# second-step
+```
+
+`reqs.plain`:
+
+```plain
+- :Implementation: is built from this module alone.
+- :Implementation: is tested.
+- :Implementation: is fast.
+```
+
+findings:
+
+```yaml
+- name: text-outside-functional-specs
+  fields:
+    raw: Stray text.
+  about:
+    file: main.plain
+    section: implementation reqs
+  line: 9
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 4
+  line: 11
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 5
+  line: 12
+- name: line-joined-to-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+  line: 20
+- name: line-inside-html-block
+  fields: {}
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+  line: 23
+```
+{% endraw %}
+
+***acceptance tests***

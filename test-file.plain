@@ -1,0 +1,86 @@
+---
+description: One test plain file read on its own, its frontmatter, its Liquid render, the line grammar of its sections and scenarios, and the text and links of each scenario.
+requires:
+  - module-items
+import:
+  - plain-terms
+  - test-file-stack
+---
+
+***definitions***
+
+- :TestFileLine: is one line of the :RenderedText: of a :TestPlainFile:, ending at `\n`, `\r\n` or a lone `\r`.
+  - A blank line holds only spaces and tabs; a comment line has `>` as its first non-blank character; a section line starts with three asterisks; a heading line is `#` alone or starts with `#` and a space; any other line is a text line.
+  - A fence opens at a text line whose first non-blank characters are three or more backticks or tildes, and closes at the next line holding only at least as many of the same character, spaces and tabs around them aside; every line from the one opening a fence to the one closing it is a text line.
+
+- :WellFormedTestFile: is the :TestPlainFile: binding to `entry-point` of `main`: the lines `---`, `module: main`, `func_id: entry-point`, `---`, an empty line, `***conformance tests***`, an empty line, `# runs`, `It runs.`, an empty line and `***acceptance tests***`.
+
+***test reqs***
+
+- :ConformanceTests: of this module call :ReadTestFile: alone, with the path `tests/main/entry-point.plain`, the file's text, and the directory that path is relative to as :TemplateDirs:.
+
+- A file shown as "the well-formed test file" is the text of :WellFormedTestFile:, one shown as "the well-formed test file, then" is that text followed by the block's lines, and one shown as "the frontmatter of the well-formed test file, then" is its first four lines followed by the block's lines.
+
+- `conformance tests` and `acceptance tests` blocks hold that part of the :TestFileResult: as YAML, `null` where the file has not that part.
+
+***functional specs***
+
+# test-file-header
+:ReadTestFile: reads `module` and `func_id` of a :TestPlainFile: from its :Frontmatter:, both texts holding more than spaces, with no other key.
+  - Its values are read as text, as a module's :Frontmatter: is, so `func_id: 5` holds the text `5`, and spaces around a value are dropped.
+  - A :Frontmatter: that does not read as YAML, one holding a key twice included, fails with `test-file-frontmatter-not-yaml` of :FrontmatterErrors:, and then no key is checked.
+  - A file without both keys, a file with no :Frontmatter: or whose :Frontmatter: is not a mapping included, fails with `test-file-without-module-and-func-id`.
+  - A value that is not a text holding more than spaces fails with `test-file-empty-frontmatter-key`, its `key` being that key.
+  - Any other key fails with `test-file-unknown-frontmatter-key`, its `key` being that key, once for each such key.
+
+# test-file-sections
+The body of a :TestPlainFile: holds the section line `***conformance tests***` and then `***acceptance tests***`, each once, and either may be empty.
+  - A section line is read with spaces and tabs at its end aside.
+  - A section line naming anything else fails with `unknown-test-file-section` of :TestFileStructureErrors:, its `raw` being the line.
+  - A section met a second time fails with `duplicate-test-file-section`, its `heading` being the section's name.
+  - An acceptance section with no conformance section ahead of it fails with `test-file-sections-out-of-order`, and not with `missing-test-file-section`.
+  - A body that lacks a section fails with `missing-test-file-section`, its `heading` being the section it lacks, once for each section it lacks, unless a line of the body fails with `unknown-test-file-section` or a fence of the body is left open at the end of the file.
+  - A file with a :Finding: of :TestFileStructureErrors: or :LiquidErrors: has no `conformance tests` and no `acceptance tests`.
+
+# scenario-headings
+In a section, a heading line `# <scenario-id>` opens a :Scenario:, which ends at the next heading line, the next section line or the end of the file.
+  - A heading line is read with spaces and tabs at its end aside.
+  - A scenario-id is runs of lowercase letters and digits joined by single hyphens, else the heading fails with `invalid-scenario-id`, its `raw` being the heading's text, so `#` alone fails with an empty `raw`.
+  - A scenario-id is new in the file, else the heading fails with `duplicate-scenario-id`, its `scenario_id` being the id; a heading with an invalid id is not checked for this.
+  - The first text line in a section ahead of its first heading, a heading of level two included, fails with `content-before-first-scenario`, its `heading` being the section's name and its `raw` the line.
+
+# test-file-preamble
+Only blank lines and comment lines stand ahead of the first section line of a :TestPlainFile:.
+  - A heading line there fails with `scenario-before-first-section` alone, its `scenario_id` being its text, opens no :Scenario:, and the text lines up to the next heading or section line do not fail for where they stand.
+  - The first text line there fails with `content-before-first-test-file-section`, its `raw` being the line.
+
+# test-file-liquid
+The body of a :TestPlainFile: is a Liquid template rendered as a module's body is, and its lines are read from the output, so Liquid may write scenarios and a `raw` block keeps its text literal.
+  - An `include` tag finds its template in :TemplateDirs:.
+  - A Liquid fault fails with the error of :LiquidErrors: a module's body would give, and where that error names a module's body, it names the file by its path as given.
+  - After a Liquid fault, no line of the body is checked.
+  - Liquid never runs over the :Frontmatter:, so a fault of the :Frontmatter: and a Liquid fault of the body are each reported.
+
+# scenario-text
+The text of a :Scenario: is its lines after its heading, comment lines left out, read as CommonMark and written as markdown, each character as written or as the stack's markdown library writes it back, with each placeholder of a :CodeVariable: written `{% raw %}{{ <name> }}{% endraw %}`.
+  - The text neither starts nor ends with a line break.
+  - The scenario records the `name` and `value` of each :CodeVariable: whose placeholder its text holds, in the order rendered, as a :SpecItem: does.
+  - Its heading, section and comment lines and its fences are those of :TestFileLine:, and the CommonMark read gives only its text.
+  - A scenario whose text is empty fails with `scenario-without-text`, its `scenario_id` being its heading's text.
+
+# scenario-fences
+A fenced code block of a :Scenario:, as :TestFileLine: has it, is part of its text, heading, section and comment lines included.
+  - A scenario holding a fence left open at the end of the file fails with `scenario-code-block-not-closed`, its `scenario_id` being its heading's text.
+
+# scenario-comment-rule
+A comment line of a :TestPlainFile: body, outside a fence, is followed by a blank line, another comment line, a heading line, a text line opening a fence, or a line that CommonMark reads as a thematic break, a bullet item with text, an ordered item numbered 1 or an HTML block that can interrupt a paragraph.
+  - Any other line there, such as `***conformance tests***` or `## Sub`, fails with `test-file-line-joined-to-comment`.
+  - Such a line fails with `test-file-line-joined-to-comment` alone, also where it would fail on its own, and a section line there still opens its section.
+  - A section line that CommonMark reads as a thematic break, such as `***`, fails there with `unknown-test-file-section` alone.
+
+# scenario-link-recording
+Each :LinkedResource: of a :Scenario: is recorded in its `linked_resources`, once per occurrence and in reading order, and replaced in its text, at its place, by the code span `` `[resource]<text>` ``, `<text>` being the link's text.
+  - In `<text>`, each placeholder of a :CodeVariable: is written as its value, and the scenario records no code-variable entry for it.
+  - A reference-style link is a :LinkedResource: still.
+  - An image, an autolink, a link in a code span or a code block and a link on a comment line are not linked resources.
+  - :ReadTestFile: gives no :Finding: for a link, whatever its text, target or form.

@@ -1,0 +1,296 @@
+---
+module: project
+func_id: scenario-links
+---
+
+***conformance tests***
+
+# scenario-link-in-resource-map
+:ReadProject: given `main.plain` gives `runs` its link `the notes` to `notes.md` and maps `notes.md`.
+- `main.plain` is the well-formed module.
+- :TestsFolders: are `tests`.
+
+`notes.md`:
+
+```markdown
+Notes.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It reads [the notes](notes.md).
+
+***acceptance tests***
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    functional specs:
+    - id: entry-point
+      conformance_tests:
+      - id: runs
+        text: "It reads `[resource]the notes`."
+        linked_resources:
+        - text: the notes
+          target: notes.md
+test files:
+- name: tests/main/entry-point.plain
+  module: main
+  func_id: entry-point
+resources:
+  notes.md:
+    path: notes.md
+findings: []
+```
+
+# one-file-from-three-places
+:ReadProject: given `main.plain` maps `notes.md` once, linked from a definition, a functionality and a scenario.
+- :TestsFolders: are `tests`.
+- `resources` holds these parts and no others.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Task> is described in [the notes](notes.md).
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point that runs each <Task>, see [the notes](notes.md).
+```
+
+`notes.md`:
+
+```markdown
+Notes.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It reads [the notes](notes.md).
+
+***acceptance tests***
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+test files:
+- name: tests/main/entry-point.plain
+  module: main
+  func_id: entry-point
+resources:
+  notes.md:
+    path: notes.md
+findings: []
+```
+
+# missing-scenario-link
+:ReadProject: given `main.plain` fails with `link-target-not-found` for the link of `runs` to `notes.md`, which only the directory of the test file holds, and with `link-text-empty-or-not-plain` for the link of `odd`, whose text holds a backtick.
+- `main.plain` is the well-formed module.
+- :TestsFolders: are `tests`.
+
+`tests/main/notes.md`:
+
+```markdown
+Notes.
+```
+
+`notes2.md`:
+
+```markdown
+Notes.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It reads [the notes](notes.md).
+
+# odd
+It reads [a`b](notes2.md).
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: link-target-not-found
+  fields:
+    target: notes.md
+    directories: "the directories of :TemplateDirs:"
+    file: tests/main/entry-point.plain
+    scenario_id: runs
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+    scenario_id: runs
+- name: link-text-empty-or-not-plain
+  fields:
+    target: notes2.md
+    file: tests/main/entry-point.plain
+    scenario_id: odd
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+    scenario_id: odd
+```
+
+# scenario-text-for-another-target
+:ReadProject: given `main.plain` fails with `same-link-text-for-two-files` for its own link of `the notes` to `notes.md` and for the scenario's link of that text to `other.md`, both placed in `main.plain`.
+- :TestsFolders: are `tests`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point, see [the notes](notes.md).
+```
+
+`notes.md`:
+
+```markdown
+Notes.
+```
+
+`other.md`:
+
+```markdown
+Other notes.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It reads [the notes](other.md).
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: same-link-text-for-two-files
+  fields:
+    text: the notes
+    target: notes.md
+  about:
+    file: main.plain
+- name: same-link-text-for-two-files
+  fields:
+    text: the notes
+    target: other.md
+  about:
+    file: main.plain
+```
+
+# scenario-target-under-second-text
+:ReadProject: given `main.plain` fails with `same-file-under-two-link-texts` for its own link `the notes` to `notes.md` and for the scenario's link `the other notes` to that file, both placed in `main.plain`.
+- :TestsFolders: are `tests`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point, see [the notes](notes.md).
+```
+
+`notes.md`:
+
+```markdown
+Notes.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It reads [the other notes](notes.md).
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: same-file-under-two-link-texts
+  fields:
+    text: the notes
+    target: notes.md
+  about:
+    file: main.plain
+- name: same-file-under-two-link-texts
+  fields:
+    text: the other notes
+    target: notes.md
+  about:
+    file: main.plain
+```
+
+***acceptance tests***

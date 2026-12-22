@@ -1,0 +1,15 @@
+---
+exported_concepts: ":Task:"
+---
+***definitions***
+
+- :Task: is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.

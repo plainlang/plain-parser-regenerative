@@ -1,0 +1,294 @@
+---
+module: project
+func_id: scenario-concepts
+---
+
+***conformance tests***
+
+# received-concept-in-scenario
+:ReadProject: given `main.plain` has no finding for the scenario `runs`, which uses `<Task>`, a concept `main` receives from `base`.
+- :TestsFolders: are `tests`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Task>"
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step for each <Task>.
+```
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs each <Task>.
+
+***acceptance tests***
+```
+
+result:
+
+```yaml
+modules:
+- name: base
+- name: main
+test files:
+- name: tests/main/entry-point.plain
+  module: main
+  func_id: entry-point
+resources: {}
+findings: []
+```
+
+# undefined-concept-in-scenario
+:ReadProject: given `main.plain` fails with `undefined-concept-in-scenario` for `<Task>`, once though used twice, and `<Shelf>` in `runs` and for `<Task>` in `fails`, and with `test-file-unknown-frontmatter-key` for the key `owner` of the same file.
+- `main.plain` is the well-formed module.
+- :TestsFolders: are `tests`.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+owner: someone
+---
+
+***conformance tests***
+
+# runs
+It puts each <Task> on a <Shelf>, one <Task> at a time.
+
+***acceptance tests***
+
+# fails
+It fails each <Task>.
+```
+
+findings:
+
+```yaml
+- name: undefined-concept-in-scenario
+  fields:
+    concept: <Task>
+    module: main
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+    scenario_id: runs
+- name: undefined-concept-in-scenario
+  fields:
+    concept: <Shelf>
+    module: main
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+    scenario_id: runs
+- name: undefined-concept-in-scenario
+  fields:
+    concept: <Task>
+    module: main
+  about:
+    file: tests/main/entry-point.plain
+    section: acceptance tests
+    scenario_id: fails
+- name: test-file-unknown-frontmatter-key
+  fields:
+    key: owner
+  about:
+    file: tests/main/entry-point.plain
+```
+
+# concept-of-another-module
+:ReadProject: given `main.plain` fails with `undefined-concept-in-scenario` for `<Task>`, which `main` defines, in a scenario bound to `base`, and the file `u.plain`, bound to `nope`, a functionality `main` lacks, still has its concepts and links checked against `main`.
+- :TestsFolders: are `tests`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point that runs each <Task>.
+```
+
+`base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`tests/base/base-step.plain`:
+
+```plain
+---
+module: base
+func_id: base-step
+---
+
+***conformance tests***
+
+# runs
+It runs each <Task>.
+
+***acceptance tests***
+```
+
+`tests/u.plain`:
+
+```plain
+---
+module: main
+func_id: nope
+---
+
+***conformance tests***
+
+# uses
+It uses each <Gadget>, see [the guide](gone.md).
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: undefined-concept-in-scenario
+  fields:
+    concept: <Task>
+    module: base
+  about:
+    file: tests/base/base-step.plain
+    section: conformance tests
+    scenario_id: runs
+- name: test-file-for-missing-functionality
+  fields:
+    file: tests/u.plain
+    module: main
+    func_id: nope
+  about:
+    file: tests/u.plain
+- name: undefined-concept-in-scenario
+  fields:
+    concept: <Gadget>
+    module: main
+  about:
+    file: tests/u.plain
+    section: conformance tests
+    scenario_id: uses
+- name: link-target-not-found
+  fields:
+    target: gone.md
+    directories: "the directories of :TemplateDirs:"
+    file: tests/u.plain
+    scenario_id: uses
+  about:
+    file: tests/u.plain
+    section: conformance tests
+    scenario_id: uses
+```
+
+***acceptance tests***
+
+# no-concept-findings-no-scenario-concepts
+:ReadProject: given `main.plain`, which imports the missing `glossary`, fails with `module-not-found` alone, although the scenario `uses` bound to it uses the undefined `<Task>`.
+- :TestsFolders: are `tests`.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - glossary
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`tests/u.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# uses
+It uses each <Task>.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: module-not-found
+  fields:
+    module: glossary
+  about:
+    file: main.plain
+```

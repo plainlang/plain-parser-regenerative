@@ -1,0 +1,72 @@
+---
+module: module-items
+func_id: plain-link-target
+---
+
+***conformance tests***
+
+# plain-targets
+Links to `spec.plain`, which exists, and to `old.plain`, which does not, each fail, and an empty link to `new.plain` fails for its text too.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [spec](spec.plain) and [old](old.plain).
+- See [](new.plain).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`spec.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: link-to-plain-file
+  fields:
+    target: spec.plain
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: link-to-plain-file
+  fields:
+    target: old.plain
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: link-to-plain-file
+  fields:
+    target: new.plain
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 3
+- name: link-text-empty-or-not-plain
+  fields:
+    target: new.plain
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 3
+```
+
+***acceptance tests***

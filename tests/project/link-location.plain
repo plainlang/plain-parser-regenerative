@@ -1,0 +1,356 @@
+---
+module: project
+func_id: link-location
+---
+
+***conformance tests***
+
+# directory-does-not-hide-file
+:ReadProject: given `main.plain` maps the target `notes` to `templates/notes`, the directory `notes` beside `main.plain` not hiding that file.
+- :TestsFolders: are `tests`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](notes).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`notes/readme.md`:
+
+```markdown
+Readme.
+```
+
+`templates/notes`:
+
+```text
+Notes.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+test files: []
+resources:
+  notes:
+    path: templates/notes
+findings: []
+```
+
+# target-is-folder
+:ReadProject: given `main.plain` fails with `link-target-is-folder` for the target `docs`, a directory in both directories of :TemplateDirs:, and for the target `.`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [docs](docs) and [here](.).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`docs/readme.md`:
+
+```markdown
+Readme.
+```
+
+`templates/docs/readme.md`:
+
+```markdown
+Readme.
+```
+
+findings:
+
+```yaml
+- name: link-target-is-folder
+  fields:
+    target: docs
+    path: the real path of `docs`
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: link-target-is-folder
+  fields:
+    target: .
+    path: the real path of `.`
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+```
+
+# target-outside-by-parent-segment
+:ReadProject: given `project/main.plain` fails with `link-target-outside-project-folders` for the target `../shared/notes.md`.
+- :TemplateDirs: are `project` alone.
+
+`project/main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](../shared/notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`shared/notes.md`:
+
+```markdown
+Notes.
+```
+
+findings:
+
+```yaml
+- name: link-target-outside-project-folders
+  fields:
+    target: ../shared/notes.md
+    path: the real path of `shared/notes.md`
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+```
+
+# target-outside-by-symlink
+:ReadProject: given `project/main.plain` fails with `link-target-outside-project-folders` for the target `notes.md`, a symlink to a file outside `project`.
+- :TemplateDirs: are `project` alone.
+- `project/notes.md` is a symlink to `shared/notes.md`.
+
+`project/main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`shared/notes.md`:
+
+```markdown
+Notes.
+```
+
+findings:
+
+```yaml
+- name: link-target-outside-project-folders
+  fields:
+    target: notes.md
+    path: the real path of `shared/notes.md`
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+```
+
+# parent-segment-from-template-dir-outside
+:ReadProject: given `app/main.plain` fails with `link-target-outside-project-folders` for the target `../notes.md`, found as `tpl/notes.md`, which lies outside `app` and `tpl/sub`.
+- :TemplateDirs: are `app`, then `tpl/sub`.
+
+`app/main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](../notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`tpl/notes.md`:
+
+```markdown
+Notes.
+```
+
+`tpl/sub/readme.md`:
+
+```markdown
+Readme.
+```
+
+findings:
+
+```yaml
+- name: link-target-outside-project-folders
+  fields:
+    target: ../notes.md
+    path: the real path of `tpl/notes.md`
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+```
+
+# every-missing-link
+:ReadProject: given `main.plain` fails with `link-target-not-found` once for each link to the missing `gone.md`, in the file that holds it: twice in an item and once in a functionality of `main`, once in `base`, and once in `lib/shared`, which both import.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - lib/shared
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [gone](gone.md) and [gone](gone.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point, see [gone](gone.md).
+```
+
+`base.plain`:
+
+```plain
+---
+import:
+  - lib/shared
+---
+***implementation reqs***
+
+- :Implementation: follows the base rule, see [gone](gone.md).
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`lib/shared.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the shared rule, see [gone](gone.md).
+```
+
+findings:
+
+```yaml
+- name: link-target-not-found
+  fields:
+    target: gone.md
+    directories: "the directories of :TemplateDirs:"
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 1
+- name: link-target-not-found
+  fields:
+    target: gone.md
+    directories: "the directories of :TemplateDirs:"
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 1
+- name: link-target-not-found
+  fields:
+    target: gone.md
+    directories: "the directories of :TemplateDirs:"
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+- name: link-target-not-found
+  fields:
+    target: gone.md
+    directories: "the directories of :TemplateDirs:"
+  about:
+    file: base.plain
+    section: implementation reqs
+    item: 1
+- name: link-target-not-found
+  fields:
+    target: gone.md
+    directories: "the directories of :TemplateDirs:"
+  about:
+    file: lib/shared.plain
+    section: implementation reqs
+    item: 1
+```
+
+***acceptance tests***
+
+# shape-fault-before-location
+:ReadProject: given `main.plain`, with linked files loaded, fails with `link-not-relative` for a URL target, which is not located, and with `link-text-empty-or-not-plain` and `link-target-not-found` for the empty-text link to the missing `gone.md`, which is not loaded.
+- Linked files are loaded.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [x](https://example.com/x.md) and [](gone.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: link-not-relative
+  fields:
+    text: x
+    target: https://example.com/x.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: link-text-empty-or-not-plain
+  fields:
+    target: gone.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: link-target-not-found
+  fields:
+    target: gone.md
+    directories: "the directories of :TemplateDirs:"
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+```

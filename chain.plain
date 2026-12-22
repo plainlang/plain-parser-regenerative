@@ -1,0 +1,101 @@
+---
+description: How a project read builds the requires chain of its entry module, each module with its imports merged, its required modules walked, the definitions it receives and its links compared.
+requires:
+  - files
+import:
+  - plain-terms
+  - stack-common
+exported_concepts: [":UnmergedImport:", ":RequiresWalkFault:"]
+---
+
+***definitions***
+
+- :RenderableModule: is a module with a `functional specs` section holding at least one :Functionality: and at least one `implementation reqs` item of its own or imported.
+
+- :UnmergedImport: of a module is an `import` entry of that module, or of a module it imports directly or further down, that fails with `module-not-found`, `circular-import` or `import-or-requires-item-not-module-name`, or that names a module that is not UTF-8 or has no `tree`; an `import` list of these modules that cannot be read counts as one.
+
+- :RequiresWalkFault: is a `requires` entry or list of a module of :RequiresChain: that fails with `module-not-found`, `circular-requires`, `required-modules-not-in-one-line` or `import-or-requires-item-not-module-name`, an entry naming a module that is not UTF-8 or has no `tree`, a `requires` list that cannot be read, or an :UnmergedImport: of a module of :RequiresChain: other than the entry module.
+
+***test reqs***
+
+- :ConformanceTests: of this module call :ReadProject: alone.
+
+***functional specs***
+
+# single-module-chain
+:ReadProject: of a module with no `import` and no `requires` has `modules` holding that one module with its tree.
+
+# imports
+An :ImportedModule: brings the items of its list sections into its importer, its own imports' items first, all of them ahead of the importer's own items.
+  - A module that two imports reach is merged once, at its first position.
+  - A module importing `a` then `b`, each importing `c`, holds the items of `c`, `a` and `b`, then its own.
+  - Each module that `import` or `requires` entries name is read once, as :ReadModule: reads it, and the findings of its own file are given once.
+  - The `requires` list of an :ImportedModule: is not followed.
+
+# import-lookup
+An `import` entry, and an `include` in an :ImportedModule:, are looked up in :TemplateDirs:.
+  - An entry holding `/` names a module in a subdirectory of one of them.
+  - An `import` entry that no directory of :TemplateDirs: holds fails with `module-not-found` of :FileErrors:, its `module` being the entry.
+
+# import-checks
+No module is on its own import path, and an :ImportedModule: has no `functional specs` section.
+  - Each `import` entry that names the module holding it, or a module from which that module is reached through `import`, fails with `circular-import` of :ModuleErrors:, its `module` being the module the entry names.
+  - An :ImportedModule: with a `functional specs` section fails with `imported-module-with-functional-specs` of :ModuleErrors: for each entry naming it, its `module` being that module; one with no `tree` does not.
+  - A module's own faults are reported whatever the modules it names hold.
+  - The `import` list of a module with no `tree` is still read and checked.
+  - An `import` or `requires` list cannot be read, and is not followed, when its :Frontmatter: fails with `frontmatter-not-yaml` or `frontmatter-not-mapping`, or its value fails with `frontmatter-value-not-list`; of a list with an entry that fails with `import-or-requires-item-not-module-name`, the other entries are followed.
+
+# chain-module-imports
+Each module of :RequiresChain: merges its own imports, so a module that a chain module and one of its :RequiredModule: both import is merged into each of them, at most once into each.
+
+# exported-concepts
+Each `exported_concepts` entry of a module names a concept that is not a :PredefinedConcept: and that the module's own or imported definitions define.
+  - An entry naming a :PredefinedConcept: fails with `predefined-concept-exported` of :ConceptErrors:, its `concept` being that concept, and gives no `undefined-concept-exported`.
+  - An entry that no own or imported definition defines fails with `undefined-concept-exported` of :ConceptErrors:, its `concept` being the concept it names.
+  - An entry that fails with `concept-list-item-not-one-concept` is checked no further.
+  - A module with an :UnmergedImport: gives no `undefined-concept-exported`.
+  - A module with no `tree` gives no `undefined-concept-exported`.
+  - The entries of an :ImportedModule: are checked against its own and imported definitions, once, its findings placed in its own file.
+
+# renderable-module
+The entry module is a :RenderableModule:.
+  - The `implementation reqs` items of its imports count as its own, and those of a :RequiredModule: do not.
+  - A module with no `functional specs` section fails with `missing-functional-specs` of :ModuleErrors:, also when it has no `implementation reqs` item either.
+  - A module with no `tree` gives no `missing-functional-specs`.
+  - A module with functionalities and no `implementation reqs` item fails with `missing-implementation-reqs` of :ModuleErrors:, whether or not it lists a module in `requires`.
+  - A module with an :UnmergedImport: gives no `missing-implementation-reqs`.
+
+# requires-chain
+The `requires` entries of a module are a set lying on one ancestor path, in any order.
+  - :RequiresChain: holds every module the walk reaches, also an ancestor that no list of the entry module names, each once.
+  - A `requires` entry that no directory of :TemplateDirs: holds fails with `module-not-found` of :FileErrors:, its `module` being the entry.
+  - A `requires` list with two entries of which neither is an ancestor of the other fails once with `required-modules-not-in-one-line` of :ModuleErrors:.
+  - Its `module` is the first entry, in listed order, that is neither an ancestor nor a descendant of an entry listed ahead of it.
+  - A `requires` list naming a module that is not found or not UTF-8, or whose own `requires` list cannot be read, is not checked against one ancestor path.
+
+# requires-cycle
+No module is its own ancestor through `requires`.
+  - Each `requires` entry that names the module holding it, or a module from which that module is reached through `requires`, fails with `circular-requires` of :ModuleErrors:, its `module` being the module the entry names.
+
+# chain-parse-result
+Each :RequiredModule: is checked as the entry module is, and is a :RenderableModule: too.
+
+# exported-received-concept
+A module does not export again a concept it receives through `requires`.
+  - An `exported_concepts` entry that no own or imported definition defines fails with `undefined-concept-exported`, also when a module listed in `requires` exports it.
+
+# received-definitions
+A module receives the definition items of the concepts that the modules it lists in `requires` export, each item alone, and nothing else of those modules.
+  - A definition its :RequiredModule: does not export is not received, nor are the exports of a module it does not list.
+  - An exported definition may use a concept the exporting module received, and the item arrives without that concept's definition.
+  - A module with no `definitions` section receives into a new one.
+  - The received items are added after the module's own definitions, in listed order, and the items of one module in the order of its `exported_concepts` entries.
+  - An item identical to one already there is not added again.
+  - After a :RequiresWalkFault:, no module receives a definition.
+
+# link-collection
+Within the :SectionTree: of each module of :RequiresChain:, its imported and received items and the scenarios of its functionalities included, a link text names one target and a target has one text.
+  - Each link whose text another link uses for another target fails with `same-link-text-for-two-files`, and each link whose target another link has under another text fails with `same-file-under-two-link-texts`, each once for each distinct `text` and `target`, those being its own.
+  - Each of these findings has `file` alone in its `about`.
+  - Targets are compared as written.
+  - Two modules of :RequiresChain: may link one text to different targets.

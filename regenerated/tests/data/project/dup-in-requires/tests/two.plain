@@ -1,0 +1,15 @@
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# other
+Two.
+
+***acceptance tests***
+
+# runs
+Runs two.
+

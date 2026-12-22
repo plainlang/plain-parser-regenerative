@@ -1,0 +1,153 @@
+---
+module: cli
+func_id: config-read-errors
+---
+
+***conformance tests***
+
+# config-not-yaml
+`plain-parser parse proj/main.plain`, run in the directory holding `proj` and `lib`, exits with 2, prints an error line ending with `[config-file-not-readable]` on standard error, and prints nothing on standard output.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`proj/config.yaml`:
+
+```yaml
+a: [
+```
+
+# config-not-mapping
+`plain-parser parse proj/main.plain`, run in the directory holding `proj` and `lib`, exits with 2 and prints an error line ending with `[config-file-not-readable]` on standard error.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`proj/config.yaml`:
+
+```yaml
+- a
+- b
+```
+
+# config-not-utf8
+`plain-parser parse proj/main.plain`, run in the directory holding `proj` and `lib`, exits with 2, prints an error line ending with `[config-file-not-readable]` on standard error, and prints nothing on standard output.
+- `proj/config.yaml` holds the bytes of `template-dir: `, then the byte `FF` and a line break.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+# duplicate-key
+`plain-parser parse main.plain`, run in the directory of `main.plain`, exits with 2 and prints an error line ending with `[config-file-not-readable]` on standard error, its `config.yaml` holding a key twice.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`config.yaml`:
+
+```yaml
+template-dir: lib
+template-dir: other
+```
+
+***acceptance tests***
+
+# config-before-entry
+`plain-parser parse missing.plain`, run in a directory holding no `missing.plain`, exits with 2 and prints an error line ending with `[config-file-not-readable]` on standard error.
+
+`config.yaml`:
+
+```yaml
+a: [
+```

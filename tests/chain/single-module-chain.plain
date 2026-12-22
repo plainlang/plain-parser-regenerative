@@ -1,0 +1,38 @@
+---
+module: chain
+func_id: single-module-chain
+---
+
+***conformance tests***
+
+# single-module-read
+:ReadProject: given `main.plain` has `modules` holding `main` alone, with its tree.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    implementation reqs:
+    - markdown: "- :Implementation: is built from this module alone."
+    functional specs:
+    - id: entry-point
+      markdown: ":Implementation: has an entry point."
+findings: []
+```
+
+***acceptance tests***

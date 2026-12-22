@@ -1,0 +1,164 @@
+---
+module: project
+func_id: test-file-discovery
+---
+
+***conformance tests***
+
+# files-before-subdirectories
+:ReadProject: given `main.plain` gives `entry-point` the conformance scenarios `in-b`, `in-z` and `in-a-q`, in that order, reads `tests/b.plain`, a symlink to a file, and does not follow `tests/again`.
+- `main.plain` is the well-formed module.
+- :TestsFolders: are `tests`.
+- `tests/again` is a symlink to `tests` itself.
+- `tests/b.plain` is a symlink to `kept/b.plain`.
+
+`tests/z.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# in-z
+It runs from z.
+
+***acceptance tests***
+```
+
+`kept/b.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# in-b
+It runs from b.
+
+***acceptance tests***
+```
+
+`tests/a/q.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# in-a-q
+It runs from a/q.
+
+***acceptance tests***
+```
+
+modules:
+
+```yaml
+- name: main
+  tree:
+    functional specs:
+    - id: entry-point
+      conformance_tests:
+      - id: in-b
+        text: It runs from b.
+      - id: in-z
+        text: It runs from z.
+      - id: in-a-q
+        text: It runs from a/q.
+      acceptance_tests: []
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# files-merged-in-discovery-order
+:ReadProject: given `main.plain` gives `entry-point` the conformance scenarios `first` and `second` and the acceptance scenario `first-fails`.
+- `main.plain` is the well-formed module.
+- :TestsFolders: are `tests`.
+
+`tests/a.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# first
+It runs first.
+
+***acceptance tests***
+
+# first-fails
+It fails first.
+```
+
+`tests/b.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# second
+It runs second.
+
+***acceptance tests***
+```
+
+modules:
+
+```yaml
+- name: main
+  tree:
+    functional specs:
+    - id: entry-point
+      conformance_tests:
+      - id: first
+        text: It runs first.
+      - id: second
+        text: It runs second.
+      acceptance_tests:
+      - id: first-fails
+        text: It fails first.
+```
+
+# every-faulty-file-reported
+:ReadProject: given `main.plain` fails with `base64-data-in-plain-file` for `tests/a.plain` and with `file-not-utf8` for `tests/b.plain`, the file of `b.plain` naming a module the chain lacks.
+- `main.plain` is the well-formed module.
+- :TestsFolders: are `tests`.
+- `tests/a.plain` is the well-formed test file with a run of 9000 `A` characters added at the end of its scenario's text.
+- `tests/b.plain` is the well-formed test file with `module: other` in place of `module: main` and the byte `FF` added at the end of its scenario's text.
+
+findings:
+
+```yaml
+- name: base64-data-in-plain-file
+  fields:
+    length: 9000
+  about:
+    file: tests/a.plain
+- name: file-not-utf8
+  fields: {}
+  about:
+    file: tests/b.plain
+```
+
+***acceptance tests***

@@ -1,0 +1,24 @@
+---
+module: cli
+func_id: output-closed
+---
+
+***conformance tests***
+
+# reader-gone-keeps-exit-code
+`plain-parser parse main.plain`, its standard output a pipe whose reader has already closed it, exits with 0 and prints nothing on standard error.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+***acceptance tests***

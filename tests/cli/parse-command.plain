@@ -1,0 +1,64 @@
+---
+module: cli
+func_id: parse-command
+---
+
+***conformance tests***
+
+# success-document
+`plain-parser parse main.plain` prints the success form of :ParseDocument:, its `format_version` being 3, holding the module `main` with its tree, an empty `resources` and an empty `test_plain_files`, exits with 0 and prints nothing on standard error.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+# binary-file-beside-entry-not-read
+`plain-parser parse main.plain` prints the success form with `resources` mapping `logo.dat` to `logo.dat`, the file never read, and exits with 0.
+- `logo.dat` holds the bytes `89 50 4E 47 FF FE 00 01`, which are not UTF-8.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+- :Implementation: shows [the logo](logo.dat).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+# error-document
+`plain-parser parse main.plain`, where no file `base.plain` exists, prints the error form of :ParseDocument:, its `format_version` being 3, exits with 1 and prints nothing on standard error.
+- Its `findings` hold one :Finding:, `module-not-found`, its `module` being `base` and the `file` of its `about` `main.plain`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+***acceptance tests***

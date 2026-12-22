@@ -1,0 +1,227 @@
+---
+module: module-structure
+func_id: directive-shapes
+---
+
+***conformance tests***
+
+# empty-value-is-absent
+A `requires` key with no value, an `import` key holding an empty list and a `required_concepts` key holding an empty text count as absent and give no finding.
+
+`main.plain`:
+
+```plain
+---
+requires:
+import: []
+required_concepts: ""
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# text-and-number-values
+A value that is a text counts as a list holding it, and a number is a text, so neither fails.
+
+`main.plain`:
+
+```plain
+---
+required_concepts: "<Task>"
+import: 5
+requires: [7]
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# value-not-a-list
+A `requires` value that is a mapping fails.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  base: main
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: frontmatter-value-not-list
+  fields:
+    directive: requires
+  about:
+    file: main.plain
+```
+
+# entry-not-text-or-mapping
+A `required_concepts` entry that is a list fails.
+
+`main.plain`:
+
+```plain
+---
+required_concepts:
+  - [a, b]
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: concept-list-item-not-text-or-mapping
+  fields:
+    directive: required_concepts
+  about:
+    file: main.plain
+```
+
+# import-entry-not-module-name
+An empty `import` entry and a list entry fail once for the key.
+
+`main.plain`:
+
+```plain
+---
+import: ["", [a]]
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: import-or-requires-item-not-module-name
+  fields:
+    directive: import
+  about:
+    file: main.plain
+```
+
+# each-faulty-key-reported
+Two keys whose values are mappings each fail.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  base: main
+exported_concepts:
+  task: main
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: frontmatter-value-not-list
+  fields:
+    directive: requires
+  about:
+    file: main.plain
+- name: frontmatter-value-not-list
+  fields:
+    directive: exported_concepts
+  about:
+    file: main.plain
+```
+
+# shape-fault-and-liquid
+{% raw %}
+A shape fault and an undefined variable are both reported, since the module is still rendered.
+
+`main.plain`:
+
+```plain
+---
+exported_concepts:
+  base: main
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+{{ missing }}
+```
+
+findings:
+
+```yaml
+- name: frontmatter-value-not-list
+  fields:
+    directive: exported_concepts
+  about:
+    file: main.plain
+- name: undefined-liquid-variable
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+***acceptance tests***

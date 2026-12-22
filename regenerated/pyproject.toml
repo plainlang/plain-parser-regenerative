@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "plain-parser"
+version = "0.0.0"
+description = "Parser for ***plain specification files"
+requires-python = ">=3.11"
+dependencies = [
+    "python-liquid2==0.4.0",
+    "mistletoe==1.6.0",
+    "pyyaml==6.0.3",
+]
+
+[project.scripts]
+plain-parser = "plain_parser.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.1.1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/plain_parser"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+norecursedirs = ["tests/data"]

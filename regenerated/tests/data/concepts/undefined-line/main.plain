@@ -1,0 +1,17 @@
+---
+description: A module.
+---
+***definitions***
+
+- :Task: is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+- :Implementation: uses a :Gap:.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point and a :Hole:.

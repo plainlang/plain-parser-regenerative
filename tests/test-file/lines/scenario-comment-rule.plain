@@ -1,0 +1,57 @@
+---
+module: test-file
+func_id: scenario-comment-rule
+---
+
+***conformance tests***
+
+# joined-lines
+{% raw %}
+A line joined to a comment that an `include` writes has the tag's line, 9, and one of the file's own text below it its own line, 11.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+{% include "steps.txt" %}
+> Another note.
+It goes on.
+
+***acceptance tests***
+```
+
+`steps.txt`:
+
+```text
+> A note.
+It continues the note.
+```
+
+findings:
+
+```yaml
+- name: test-file-line-joined-to-comment
+  fields: {}
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+    scenario_id: runs
+  line: 9
+- name: test-file-line-joined-to-comment
+  fields: {}
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+    scenario_id: runs
+  line: 11
+```
+{% endraw %}
+
+***acceptance tests***

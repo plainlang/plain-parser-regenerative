@@ -1,0 +1,11 @@
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs :Gap:.
+
+***acceptance tests***

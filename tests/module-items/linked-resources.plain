@@ -1,0 +1,87 @@
+---
+module: module-items
+func_id: linked-resources
+---
+
+***conformance tests***
+
+# links-recorded
+A link given twice is recorded twice, a link of a nested item on its top-level item, a link inside emphasis ahead of a later link, and each link entry holds these parts and no others: an entry with any other part fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows [the guide](guide.md), all of [the guide](guide.md).
+- :Implementation: is built from this module alone.
+  - It reads [the notes](docs/notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: reads *[deep](deep.md)* and [shallow](notes.plain.md).
+```
+
+tree:
+
+```yaml
+implementation reqs:
+- markdown: "- :Implementation: follows `[resource]the guide`, all of `[resource]the guide`."
+  linked_resources:
+  - text: the guide
+    target: guide.md
+  - text: the guide
+    target: guide.md
+- markdown: "- :Implementation: is built from this module alone.\n  - It reads `[resource]the notes`."
+  linked_resources:
+  - text: the notes
+    target: docs/notes.md
+functional specs:
+- id: entry-point
+  markdown: ":Implementation: reads *`[resource]deep`* and `[resource]shallow`."
+  linked_resources:
+  - text: deep
+    target: deep.md
+  - text: shallow
+    target: notes.plain.md
+  conformance_tests: []
+  acceptance_tests: []
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# images-autolinks-and-code-spans-not-links
+An image, an autolink, a link in a code span and a link in a comment are no linked resources, so the item records none: it holds these parts and no others, and an item with any other part fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: draws ![a diagram](diagram.png), reads <https://example.com/notes.md> and names `[notes](notes.md)`.
+  > See [notes](notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+tree, implementation reqs:
+
+```yaml
+- markdown: "- :Implementation: draws ![a diagram](diagram.png), reads <https://example.com/notes.md> and names `[notes](notes.md)`."
+```
+
+findings:
+
+```yaml
+[]
+```
+
+***acceptance tests***

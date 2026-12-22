@@ -1,0 +1,253 @@
+---
+module: chain
+func_id: import-checks
+---
+
+***conformance tests***
+
+# circular-import
+:ReadProject: given `main.plain` fails with `circular-import` for each of the two `import` entries on the cycle of `first` and `second`, each in the file holding the entry, also when `second` holds a stray paragraph and has no `tree`.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - first
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`first.plain`:
+
+```plain
+---
+import:
+  - second
+---
+***implementation reqs***
+
+- :Implementation: follows the first rule.
+```
+
+`second.plain`:
+
+```plain
+---
+import:
+  - first
+---
+***implementation reqs***
+
+- :Implementation: follows the second rule.
+
+Stray paragraph.
+```
+
+findings:
+
+```yaml
+- name: text-outside-functional-specs
+  fields:
+    raw: Stray paragraph.
+  about:
+    file: second.plain
+    section: implementation reqs
+- name: circular-import
+  fields:
+    module: second
+  about:
+    file: first.plain
+- name: circular-import
+  fields:
+    module: first
+  about:
+    file: second.plain
+```
+
+# importer-on-its-own-path
+:ReadProject: given `main.plain`, which imports `mid` while `mid` imports `main`, fails with `circular-import` for both entries, and with `imported-module-with-functional-specs` for the entry of `mid` that names `main`.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - mid
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`mid.plain`:
+
+```plain
+---
+import:
+  - main
+---
+***implementation reqs***
+
+- :Implementation: follows the mid rule.
+```
+
+findings:
+
+```yaml
+- name: circular-import
+  fields:
+    module: mid
+  about:
+    file: main.plain
+- name: circular-import
+  fields:
+    module: main
+  about:
+    file: mid.plain
+- name: imported-module-with-functional-specs
+  fields:
+    module: main
+  about:
+    file: mid.plain
+```
+
+# imported-functional-specs
+:ReadProject: given `main.plain`, whose `import` list holds `shared` and a list entry, fails with `import-or-requires-item-not-module-name` for the list entry and with `imported-module-with-functional-specs` for `shared`, the good entry being followed.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - shared
+  - [x]
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`shared.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the shared rule.
+
+***functional specs***
+
+# shared-step
+:Implementation: does the shared step.
+```
+
+findings:
+
+```yaml
+- name: import-or-requires-item-not-module-name
+  fields:
+    directive: import
+  about:
+    file: main.plain
+- name: imported-module-with-functional-specs
+  fields:
+    module: shared
+  about:
+    file: main.plain
+```
+
+# own-liquid-and-missing-import
+{% raw %}
+:ReadProject: given `main.plain`, where nothing defines `name` and no file `missing.plain` exists, fails with `undefined-liquid-variable` and with `module-not-found`, both in `main.plain`.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - missing
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point. It is named {{ name }}.
+```
+
+findings:
+
+```yaml
+- name: undefined-liquid-variable
+  fields:
+    template: main
+  about:
+    file: main.plain
+- name: module-not-found
+  fields:
+    module: missing
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+***acceptance tests***
+
+# imported-empty-functional-specs
+:ReadProject: given `main.plain` fails with `functional-specs-without-functionality` in `shared.plain` alone, since `shared` has no tree.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - shared
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`shared.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the shared rule.
+
+***functional specs***
+```
+
+findings:
+
+```yaml
+- name: functional-specs-without-functionality
+  fields: {}
+  about:
+    file: shared.plain
+    section: functional specs
+```

@@ -1,0 +1,146 @@
+---
+module: module-items
+func_id: concept-list-entries
+---
+
+***conformance tests***
+
+# entries-not-one-concept
+Entries with text after their concept, with no concept, with two keys, with a value after their key, an empty mapping, a block text ending in a line break, a lowercase name in angle brackets and two names joined by a comma inside one pair of colons each fail with their first entry line, a quoted and an unquoted entry of one concept pass, and a list entry fails for its shape alone.
+
+`main.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Task> the task"
+  - Task
+  - "<Task>"
+  - {"<Task>": x, "<Job>": y}
+  - "<task>"
+  - ":Task,Job:"
+required_concepts:
+  - "<Board>": the board
+  - <Job>
+  - {}
+  - |
+    <Job>
+  - [one]
+---
+***definitions***
+
+- <Task>, <Job>, <Board> are kinds of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: concept-list-item-not-one-concept
+  fields:
+    directive: exported_concepts
+    entry: "- <Task> the task"
+  about:
+    file: main.plain
+- name: concept-list-item-not-one-concept
+  fields:
+    directive: exported_concepts
+    entry: "- Task"
+  about:
+    file: main.plain
+- name: concept-list-item-not-one-concept
+  fields:
+    directive: exported_concepts
+    entry: "- <Task>: x"
+  about:
+    file: main.plain
+- name: concept-list-item-not-one-concept
+  fields:
+    directive: exported_concepts
+    entry: "- <task>"
+  about:
+    file: main.plain
+- name: concept-list-item-not-one-concept
+  fields:
+    directive: exported_concepts
+    entry: "- :Task,Job:"
+  about:
+    file: main.plain
+- name: concept-list-item-not-one-concept
+  fields:
+    directive: required_concepts
+    entry: "- <Board>: the board"
+  about:
+    file: main.plain
+- name: concept-list-item-not-one-concept
+  fields:
+    directive: required_concepts
+    entry: ""
+  about:
+    file: main.plain
+- name: concept-list-item-not-one-concept
+  fields:
+    directive: required_concepts
+    entry: "- <Job>\n"
+  about:
+    file: main.plain
+- name: concept-list-item-not-text-or-mapping
+  fields:
+    directive: required_concepts
+  about:
+    file: main.plain
+```
+
+***acceptance tests***
+
+# structure-fault-hides-links
+A module with an unknown section marker fails with `unknown-section` and its faulty `exported_concepts` entry, not with `link-not-relative` or `definition-not-starting-with-concept`.
+
+`main.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Task> the task"
+---
+***definitions***
+
+- A board is a set of lanes.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](https://example.com/notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+***notes***
+```
+
+findings:
+
+```yaml
+- name: unknown-section
+  fields:
+    heading: notes
+  about:
+    file: main.plain
+    section: functional specs
+- name: concept-list-item-not-one-concept
+  fields:
+    directive: exported_concepts
+    entry: "- <Task> the task"
+  about:
+    file: main.plain
+```

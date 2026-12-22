@@ -1,0 +1,3 @@
+from typing import Any
+
+def undefined_concepts(text: str, tree: dict[str, Any]) -> list[str]: ...

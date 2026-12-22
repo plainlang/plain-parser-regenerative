@@ -1,0 +1,17 @@
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: reads [one](one.md).
+
+> A comment with [hidden](hidden.md).
+
+Second paragraph
+with [two](https://x.y/two.md) here.
+
+```
+[code](code.md)
+```

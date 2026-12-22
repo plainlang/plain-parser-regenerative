@@ -1,0 +1,81 @@
+---
+description: A plain module as text, its line ends, frontmatter and Liquid render.
+import:
+  - plain-terms
+  - text-stack
+---
+
+***definitions***
+
+- :Base64Blob: is a run of at least 8192 characters from `A-Z`, `a-z`, `0-9`, `+`, `/`, `_` and `-` in a text.
+  - Its length counts a `data:<type>/<subtype>;base64,` prefix directly before the run, when there is one, and up to two `=` directly after it.
+
+- :LiquidLiteral: is a plain string, a whole number, `true` or `false`.
+  - A plain string stands in `'` or `"` quotes, holds no backslash and no `%}`, and may span lines.
+  - A whole number is up to 15 digits, with an optional `-` before them.
+
+- :CommonLiquid: is the Liquid of these forms:
+  - output of a :LiquidName: alone
+  - output of a :LiquidName: or a plain string through `code_variable`, `prohibited_chars`, or `prohibited_chars` and then `code_variable`
+  - `assign` of a :LiquidLiteral: or a :LiquidName:
+  - `if` with `elsif` and `else`, and `unless` with `else`, whose whole condition is a :LiquidName:, `true` or `false`
+  - `raw` with no `-` on its own two tags, and `comment` whose body holds no tag and no output
+  - `include` of a template with arguments, each `name: value` with or without a comma before it, and each value a :LiquidLiteral: or a :LiquidName: with no filter
+
+***test reqs***
+
+- :ConformanceTests: of this module compare only the findings of :FileErrors:, :FrontmatterErrors: and :LiquidErrors:, also where a scenario says its module has no :Finding:.
+
+- In a `findings` block, the value "the directory of `main.plain`, joined with `<name>`" is that path.
+
+***functional specs***
+
+# file-text
+In a module's text, `\r\n`, a lone `\r` and `\n` each end one line.
+  - A text holding a :Base64Blob: fails with `base64-data-in-plain-file` of :FileErrors:, its `length` being the length of the blob, once for each blob.
+
+# frontmatter
+The YAML of a module's :Frontmatter: is read without type resolution, so every scalar value is the text written.
+  - `plain: 0.4` holds the text `0.4`, and `description: yes` the text `yes`.
+  - A YAML tag on a value, such as `!!int`, is ignored.
+  - A line of four hyphens is no delimiter line, and a :Frontmatter: that no later delimiter line closes is no :Frontmatter:.
+  - Liquid never runs over the :Frontmatter:, so its values are read as written.
+  - YAML that does not parse fails with `frontmatter-not-yaml` of :FrontmatterErrors:, and so does a mapping that holds a key twice.
+  - YAML that is not a mapping, such as a list or a lone text, fails with `frontmatter-not-mapping`, and an empty :Frontmatter: has no keys.
+
+# liquid-rendering
+The body of a module is a Liquid template, and its :RenderedText: is what the stack's Liquid engine renders.
+  - The module's Liquid has two filters Shopify Liquid lacks: `code_variable`, which takes no argument, and `prohibited_chars`, which takes one unnamed string written in the tag; other arguments, or none for `prohibited_chars`, are a Liquid syntax error.
+  - Every stack renders :CommonLiquid: the same when every name it reads is defined. Any other Liquid, whitespace control included, renders as the stack's engine renders it, with Shopify Liquid as the reference.
+  - A tag without whitespace control that writes nothing, such as `assign`, `if` or `endif`, removes only itself, and the spaces and line break around it stay unless they fall in a branch that does not run.
+  - The render records :IncludedTemplates:.
+  - A variable that is not defined fails with `undefined-liquid-variable` of :LiquidErrors: when it is output alone, as in `{% raw %}{{ name }}{% endraw %}`, and as what `for` iterates.
+  - Its `template` is the template that uses it, named as that template's `invalid-liquid` names it.
+  - A variable that is not defined is false when its name alone is the whole condition of `if`, `elsif` or `unless`.
+  - Any other use of an undefined variable is the engine's, and so are a path such as `name.first` and a key or index a value does not hold, such as `parts[9]`.
+  - Where the engine raises an error of its own while it renders, one no other error of :LiquidErrors: stands for, the render fails with `liquid-render-error`, its `template`, `line` and `column` as for `invalid-liquid`.
+  - Nothing inside `raw`, or inside a `comment` whose body holds no tag, is checked.
+  - Any Liquid error the engine raises while it parses the module's body, including one for a syntax error or an unknown filter, fails with `invalid-liquid` before anything renders, also in a branch that never runs.
+  - The `template` of that `invalid-liquid` is the `file` of its `about` without `.plain`, such as `lib/shared`.
+  - The `line` and `column` of an `invalid-liquid` are the engine's position, each present only where the engine gives it, so a block never closed may have a `line` alone or neither.
+  - A module that fails with an error of :LiquidErrors: has no :RenderedText:.
+
+# include-tag
+An `include` tag renders the first template of the name it gives in :TemplateDirs: order, with the tag's arguments as the template's variables.
+  - The template's trailing whitespace, line breaks included, is dropped before it renders.
+  - Every line of the rendered template after its first, other than a blank line, is indented by the spaces that start the tag's line, the lines a variable's value brings in included.
+  - A tag on a line whose first non-blank character, as written in the file, is `>` stays as written and loads no template.
+  - The template sees the including module's variables. Its arguments are visible only inside it, where they hide a variable of the same name, and a variable it assigns stays visible after the tag.
+  - A template that no directory of :TemplateDirs: holds fails with `included-template-not-found` of :LiquidErrors:, its `template` being the name the tag gives.
+  - Any Liquid error the engine raises while it parses a template, including one for a syntax error or an unknown filter, fails with `invalid-liquid`, with its `line` and `column` as for the body.
+  - Its `template` is the directory the template was found in, joined with its name.
+  - A template whose bytes are not UTF-8 fails with `template-not-utf8` of :FileErrors:, its `template` named as for `invalid-liquid`, and the module has no :RenderedText:.
+  - A template is found and checked only when the render reaches its tag, so of several faults of templates and undefined variables, the one the render reaches first is reported.
+
+# code-variables
+Each :CodeVariable: renders as a placeholder, a run of ASCII letters and digits that occurs nowhere else in the :RenderedText:, not even inside another placeholder, and `code variables` of the :ModuleResult: records the placeholder with the :CodeVariable:'s name and value.
+  - Any other use of `code_variable` gives back its input and records nothing.
+
+# prohibited-chars
+`prohibited_chars` renders its input when the input, as Liquid prints it, holds no character of its argument, and fails with `prohibited-character-in-value` of :LiquidErrors: when it holds one.
+  - Its `character` is the first character of the argument that the input holds, and its `value` is the input as Liquid prints it.

@@ -1,0 +1,285 @@
+---
+module: concepts
+func_id: definition-cycles
+---
+
+***conformance tests***
+
+# self-use-is-no-cycle
+:ReadProject: given `main.plain`, which uses `<Task>` in its own definition, has `modules` holding `main` and no finding.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Task> is a unit of work that may hold another <Task>.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+findings: []
+```
+
+# concepts-defined-together-no-cycle
+:ReadProject: given `main.plain`, whose one item defines `<Xeno>` and `<Yard>` and uses `<Yard>`, has `modules` holding `main` and no finding.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Xeno>, <Yard> are places, each <Yard> beside a <Xeno>.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+findings: []
+```
+
+# two-concept-cycle
+:ReadProject: given `main.plain` fails with `circular-definitions`, its `cycles` being one cycle, from `<Task>` to `<Board>`.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Note> is a remark.
+
+- <Task> sits on a <Board>.
+
+- <Board> holds each <Task>.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: circular-definitions
+  fields:
+    count: 1
+    cycles:
+    - "<Task> -> <Board> -> <Task>"
+  about:
+    file: main.plain
+```
+
+# concept-defined-together-on-cycle
+:ReadProject: given `main.plain` fails with `circular-definitions`, its `cycles` being one cycle, from `<Yard>` to `<Zed>`.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Xeno>, <Yard> are places near a <Zed>.
+
+- <Zed> is the end of a <Yard>.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: circular-definitions
+  fields:
+    count: 1
+    cycles:
+    - "<Yard> -> <Zed> -> <Yard>"
+  about:
+    file: main.plain
+```
+
+# cycle-from-earliest-defined-not-first-used
+:ReadProject: given `main.plain` fails with `circular-definitions`, its `cycles` being one cycle, from `<Board>` to `<Lane>`, although `<Lane>` is used first.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Note> is a remark on a <Lane>.
+
+- <Board> holds each <Lane>.
+
+- <Lane> is a column of a <Board>.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: circular-definitions
+  fields:
+    count: 1
+    cycles:
+    - "<Board> -> <Lane> -> <Board>"
+  about:
+    file: main.plain
+```
+
+# undefined-and-cycle
+:ReadProject: given `main.plain` fails with `undefined-concept` for `<Lane>` and with `circular-definitions` for the cycle from `<Task>` to `<Board>`.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Task> is on a <Board>.
+
+- <Board> holds a <Task> and a <Lane>.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: undefined-concept
+  fields:
+    concept: "<Lane>"
+    markdown: "- <Board> holds a <Task> and a <Lane>."
+    chain_modules:
+    - main
+  about:
+    file: main.plain
+    section: definitions
+    item: 2
+- name: circular-definitions
+  fields:
+    count: 1
+    cycles:
+    - "<Task> -> <Board> -> <Task>"
+  about:
+    file: main.plain
+```
+
+***acceptance tests***
+
+# duplicate-hides-cycle
+:ReadProject: given `main.plain`, which defines `<Task>` twice and holds the cycle from `<Task>` to `<Board>`, fails with `concept-defined-twice` alone.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Task> is on a <Board>.
+
+- <Board> holds a <Task>.
+
+- <Task> is a unit.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: concept-defined-twice
+  fields:
+    concepts:
+    - "<Task>"
+  about:
+    file: main.plain
+```
+
+# valid-name-beside-invalid
+:ReadProject: given `main.plain`, which holds the cycle from `<Task>` to `<Board>` and whose first definition names `<Task>` beside the invalid `:bad*name:`, fails with `invalid-concept-name` alone, its `candidate` being `:bad*name:`, the item using `<Task>` included.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Task>, :bad*name: are units of work on a <Board>.
+
+- <Board> holds each <Task>.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+- :Implementation: handles each <Task>.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: invalid-concept-name
+  fields:
+    candidate: ":bad*name:"
+  about:
+    file: main.plain
+    section: definitions
+    item: 1
+```

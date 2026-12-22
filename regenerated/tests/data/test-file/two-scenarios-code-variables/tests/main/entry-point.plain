@@ -1,0 +1,15 @@
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+{% assign a = "one" %}{% assign b = "two" %}
+# first
+Use {{ a | code_variable }}.
+
+# second
+Use {{ b | code_variable }} and {{ a | code_variable }}.
+
+***acceptance tests***

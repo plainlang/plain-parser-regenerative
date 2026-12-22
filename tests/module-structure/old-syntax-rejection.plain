@@ -1,0 +1,156 @@
+---
+module: module-structure
+func_id: old-syntax-rejection
+---
+
+***conformance tests***
+
+# paragraph-before-first-heading
+A paragraph before the first heading of `functional specs` fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+:Implementation: has an entry point.
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: content-before-first-functionality
+  fields:
+    raw: ":Implementation: has an entry point."
+  about:
+    file: main.plain
+    section: functional specs
+```
+
+# list-before-first-heading
+A list before the first heading fails, its `raw` the text of its first item, and its empty item fails too.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+- :Implementation: has an entry point.
+-
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: content-before-first-functionality
+  fields:
+    raw: ":Implementation: has an entry point."
+  about:
+    file: main.plain
+    section: functional specs
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: functional specs
+```
+
+# fence-before-first-heading
+A fenced code block before the first heading fails, its `raw` without the final line break.
+
+`main.plain`:
+
+~~~plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+```
+code
+```
+
+# entry-point
+:Implementation: has an entry point.
+~~~
+
+findings:
+
+```yaml
+- name: content-before-first-functionality
+  fields:
+    raw: code
+  about:
+    file: main.plain
+    section: functional specs
+```
+
+# empty-functional-specs
+A `functional specs` section with no heading fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+```
+
+findings:
+
+```yaml
+- name: functional-specs-without-functionality
+  fields: {}
+  about:
+    file: main.plain
+    section: functional specs
+```
+
+# setext-heading-before-first-functionality
+An underlined heading before the first `#` heading of `functional specs` fails as content before it.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+entry-point
+===========
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: content-before-first-functionality
+  fields:
+    raw: entry-point
+  about:
+    file: main.plain
+    section: functional specs
+```
+
+***acceptance tests***

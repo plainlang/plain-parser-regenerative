@@ -1,0 +1,12 @@
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# inner
+Inner.
+
+***acceptance tests***
+

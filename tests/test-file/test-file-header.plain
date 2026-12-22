@@ -1,0 +1,270 @@
+---
+module: test-file
+func_id: test-file-header
+---
+
+***conformance tests***
+
+# invalid-frontmatter
+A :Frontmatter: that leaves a flow sequence open fails as YAML.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: [main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: test-file-frontmatter-not-yaml
+  fields: {}
+  about:
+    file: tests/main/entry-point.plain
+```
+
+# missing-func-id
+A file without `func_id` fails.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: test-file-without-module-and-func-id
+  fields: {}
+  about:
+    file: tests/main/entry-point.plain
+```
+
+# extra-key
+Each key other than `module` and `func_id` fails on its own.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+owner: ana
+description: Smoke tests.
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: test-file-unknown-frontmatter-key
+  fields:
+    key: owner
+  about:
+    file: tests/main/entry-point.plain
+- name: test-file-unknown-frontmatter-key
+  fields:
+    key: description
+  about:
+    file: tests/main/entry-point.plain
+```
+
+# empty-func-id
+An empty `func_id` fails.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: ""
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: test-file-empty-frontmatter-key
+  fields:
+    key: func_id
+  about:
+    file: tests/main/entry-point.plain
+```
+
+# no-frontmatter
+A file with no :Frontmatter: fails.
+
+`tests/main/entry-point.plain`:
+
+```plain
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: test-file-without-module-and-func-id
+  fields: {}
+  about:
+    file: tests/main/entry-point.plain
+```
+
+# spaces-only-module
+A `module` that holds only spaces fails.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: "  "
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: test-file-empty-frontmatter-key
+  fields:
+    key: module
+  about:
+    file: tests/main/entry-point.plain
+```
+
+# list-value-is-empty-key
+A `module` that is a list fails as a value that is not a text.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: [main]
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: test-file-empty-frontmatter-key
+  fields:
+    key: module
+  about:
+    file: tests/main/entry-point.plain
+```
+
+# duplicate-key
+A :Frontmatter: holding the key `module` twice fails as YAML.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: test-file-frontmatter-not-yaml
+  fields: {}
+  about:
+    file: tests/main/entry-point.plain
+```
+
+# padded-values
+The spaces around a value are dropped, and a number is read as text.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: " main"
+func_id: 5
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+result:
+
+```yaml
+module: main
+func_id: "5"
+```
+
+findings:
+
+```yaml
+[]
+```
+
+***acceptance tests***

@@ -1,0 +1,70 @@
+---
+module: text
+func_id: file-text
+---
+
+***conformance tests***
+
+# mixed-line-endings
+A `main.plain` whose lines end in three kinds of line end gives the same eight lines of text as when every line ends in `\n`.
+- The file holds these eight lines, then the line ends shown, written as bytes: `***implementation reqs***` `\r\n`, an empty line `\r\n`, `- :Implementation: is built from this module alone.` `\r\n`, an empty line `\r`, `***functional specs***` `\r`, an empty line `\r`, `# entry-point` `\n`, `:Implementation: has an entry point.` `\n`.
+- Only the text of each line is compared, not the bytes that end it.
+
+text:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# base64-run-below-limit
+A run of 8191 `A` characters, one short of a :Base64Blob:, is no fault.
+- `main.plain` is the well-formed module with a space and 8191 `A` characters added at the end of its last line.
+
+findings:
+
+```yaml
+[]
+```
+
+# base64-blob
+A run of exactly 8192 `A` characters fails.
+- `main.plain` is the well-formed module with a space and 8192 `A` characters added at the end of its last line.
+
+findings:
+
+```yaml
+- name: base64-data-in-plain-file
+  fields:
+    length: 8192
+  about:
+    file: main.plain
+```
+
+# data-uri-counted
+The `data:` prefix and the padding count in the length of a :Base64Blob:.
+- `main.plain` is the well-formed module with ` data:image/png;base64,`, 8192 `A` characters and `==` added at the end of its last line.
+
+findings:
+
+```yaml
+- name: base64-data-in-plain-file
+  fields:
+    length: 8216
+  about:
+    file: main.plain
+```
+
+***acceptance tests***

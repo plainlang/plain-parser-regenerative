@@ -1,0 +1,218 @@
+---
+module: text
+func_id: code-variables
+---
+
+***conformance tests***
+
+# code-variable-recorded
+{% raw %}
+A :CodeVariable: is recorded with its name and value, and its entry holds these parts and no others: an entry with any other part fails.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% assign name = "Main" %}
+The class is named {{ name | code_variable }}.
+```
+
+code variables:
+
+```yaml
+- name: name
+  value: Main
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# value-as-liquid-prints-it
+{% raw %}
+The value of a :CodeVariable: is what Liquid prints for it.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% assign parts = true %}
+It is {{ parts | code_variable }}.
+```
+
+code variables:
+
+```yaml
+- name: parts
+  value: "true"
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# included-code-variables-recorded
+{% raw %}
+The code variables of an included template are recorded in the order rendered.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+The entry file is {% include "entry.liquid", lang: "python", main_file: "app.py", folder: "src" %}.
+```
+
+`entry.liquid`:
+
+```liquid
+{{ main_file | code_variable }} in {{ folder | code_variable }}
+```
+
+code variables:
+
+```yaml
+- name: main_file
+  value: app.py
+- name: folder
+  value: src
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# other-uses-record-nothing
+{% raw %}
+Every other use of `code_variable` gives back its input.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% assign f = "app.py" %}
+{% assign x = f | code_variable %}
+{% assign parts = "app.py,b.py" | split: "," %}
+{% assign quoted = "{{ f | code_variable }}" %}
+Literal {{ "lit.py" | code_variable }}.
+Upper {{ f | upcase | code_variable }}.
+After {{ f | code_variable | upcase }}.
+Echo {% echo f | code_variable %}.
+Assigned {{ x }}.
+Indexed {{ parts[0] | code_variable }}.
+Quoted {{ quoted }}.
+```
+
+text: the well-formed module, then:
+
+```plain
+
+
+
+
+
+Literal lit.py.
+Upper APP.PY.
+After APP.PY.
+Echo app.py.
+Assigned app.py.
+Indexed app.py.
+Quoted {{ f | code_variable }}.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# code-variable-in-raw-kept
+{% raw %}
+A :CodeVariable: inside `raw` stays as written.
+- `main.plain` is the file below with a line holding only the Liquid tag named raw added before the `Keep` line, and a line holding only the tag named endraw added after it.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% assign f = "app.py" %}
+Keep {{ f | code_variable }} as written.
+```
+
+code variables:
+
+```yaml
+[]
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# placeholder-per-output
+{% raw %}
+Each output of a :CodeVariable: is recorded once.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% assign name = "Main" %}
+The class {{ name | code_variable }} extends {{ name | code_variable }}.
+```
+
+code variables:
+
+```yaml
+- name: name
+  value: Main
+- name: name
+  value: Main
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# prohibited-chars-twice-records-nothing
+{% raw %}
+An output through `prohibited_chars` twice and then `code_variable` gives back its input.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% assign f = "app.py" %}
+Twice {{ f | prohibited_chars: "-" | prohibited_chars: " " | code_variable }}.
+```
+
+text: the well-formed module, then:
+
+```plain
+
+
+Twice app.py.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+***acceptance tests***

@@ -1,0 +1,7 @@
+spec: cli.plain
+template: template/python
+tools:
+  python: "3.11.18"
+setup: ops/setup.sh
+output: regenerated
+agents: [turri, rs-toolkit]

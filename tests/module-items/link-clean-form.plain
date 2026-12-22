@@ -1,0 +1,80 @@
+---
+module: module-items
+func_id: link-clean-form
+---
+
+***conformance tests***
+
+# unclean-targets
+Four targets not in clean form each fail with their clean form, `../shared/notes.md` and `.` pass, and `./spec.plain` fails for its suffix too.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](docs/..) and [notes](./notes.md).
+- See [notes](docs//notes.md) and [notes](docs/../notes.md).
+- See [shared](../shared/notes.md) and [here](.).
+- See [spec](./spec.plain).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: link-target-path-not-simplified
+  fields:
+    target: docs/..
+    clean: "."
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: link-target-path-not-simplified
+  fields:
+    target: ./notes.md
+    clean: notes.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: link-target-path-not-simplified
+  fields:
+    target: docs//notes.md
+    clean: docs/notes.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 3
+- name: link-target-path-not-simplified
+  fields:
+    target: docs/../notes.md
+    clean: notes.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 3
+- name: link-target-path-not-simplified
+  fields:
+    target: ./spec.plain
+    clean: spec.plain
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 5
+- name: link-to-plain-file
+  fields:
+    target: ./spec.plain
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 5
+```
+
+***acceptance tests***

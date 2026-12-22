@@ -1,0 +1,12 @@
+---
+import:
+  - lib
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.

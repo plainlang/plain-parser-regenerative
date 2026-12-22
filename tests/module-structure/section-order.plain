@@ -1,0 +1,143 @@
+---
+module: module-structure
+func_id: section-order
+---
+
+***conformance tests***
+
+# sections-any-order
+`test reqs` may come before `implementation reqs`.
+
+`main.plain`:
+
+```plain
+***test reqs***
+
+- :Implementation: is tested by hand.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+tree, test reqs:
+
+```yaml
+- markdown: "- :Implementation: is tested by hand."
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# repeated-section
+A second `implementation reqs` marker fails, and an item opening with a comment after it counts on from the section's earlier item.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- > A note.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: duplicate-section
+  fields:
+    heading: implementation reqs
+  about:
+    file: main.plain
+    section: implementation reqs
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 3
+```
+
+# definitions-not-first
+A `definitions` marker after `implementation reqs` fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***definitions***
+
+- <Task> is a unit of work.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: definitions-section-not-first
+  fields: {}
+  about:
+    file: main.plain
+    section: implementation reqs
+```
+
+***acceptance tests***
+
+# second-definitions-marker
+A second `definitions` marker fails with `duplicate-section` alone, not with `definitions-section-not-first`.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Task> is a unit of work.
+
+***definitions***
+
+- <Board> is a set of tasks.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: duplicate-section
+  fields:
+    heading: definitions
+  about:
+    file: main.plain
+    section: definitions
+```

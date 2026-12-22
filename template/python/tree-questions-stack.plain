@@ -1,0 +1,42 @@
+---
+description: Python library hooks for the tree-questions core module.
+import:
+  - stack-common
+required_concepts: [":FunctionalityWalk:", ":SpecificationAssembler:", ":ResourceCollector:", ":ConceptQuery:", ":TreeQuestionErrors:"]
+---
+
+***definitions***
+
+- :SpecApi: is [plain_spec.pyi](template/python/api/plain_spec.pyi), the pinned surface of `plain_parser.plain_spec`.
+
+- :ConceptsApi: is [concepts.pyi](template/python/api/concepts.pyi), the pinned surface of `plain_parser.concepts`.
+
+- :ExceptionsApi: is [exceptions.pyi](template/python/api/exceptions.pyi), the pinned surface of `plain_parser.exceptions`.
+
+***implementation reqs***
+
+- :FunctionalityWalk: is `get_frids`, `get_first_frid`, `get_next_frid`, `get_previous_frid`, `get_frids_before`, `get_frids_range` and `is_semantic_id` of :SpecApi:, no func-id being `None`.
+
+- :SpecificationAssembler: is `get_specifications_for_frid` of :SpecApi:, giving the texts and then the `dict` from the name of each code variable to its value, `None` when there is none.
+
+- :ResourceCollector: is `collect_linked_resources` of :SpecApi:.
+
+- The constants of :SpecApi: are the names of the four sections and of the two lists of scenarios.
+
+- :ConceptQuery: is `undefined_concepts` of :ConceptsApi:, each concept written with its colons.
+
+- An error of :TreeQuestionErrors: that a question gives is raised as a class of :ExceptionsApi:, whose string form is its entry's message with every placeholder filled.
+  - `func-id-not-found` and the three range errors are `InvalidFridArgument`.
+  - `same-link-text-for-two-files`, `same-file-under-two-link-texts` and `code-variable-with-two-values` are `PlainSyntaxError`.
+
+***test reqs***
+
+- :ConformanceTests: ask the questions `func-ids`, `first`, `next`, `previous`, `ahead`, `range` and `is func-id` through the functions of :FunctionalityWalk:, in the order its line names them, reading what `get_frids` gives into a `list` and comparing what the others give as it is.
+
+- :ConformanceTests: ask `specifications` through :SpecificationAssembler:, `keep code variables` being true where `replace_code_variables` is false, and take the first `dict` it gives as the texts and the second as `code variables`.
+
+- :ConformanceTests: ask `links` through :ResourceCollector:, `scenarios` being `include_scenarios`, and compare the `list` it gives with the answer.
+
+- :ConformanceTests: ask `undefined concepts` through :ConceptQuery:.
+
+- :ConformanceTests: check that a question that fails raises an instance of the exception class its error's implementation req names.

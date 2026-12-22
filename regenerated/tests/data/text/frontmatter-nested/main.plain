@@ -1,0 +1,17 @@
+---
+description: A module.
+import:
+  - a
+  - b/c
+meta:
+  key: value
+flag: true
+---   
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.

@@ -1,0 +1,142 @@
+---
+module: test-file
+func_id: scenario-headings
+---
+
+***conformance tests***
+
+# one-scenario-read
+The well-formed test file has one conformance scenario, `runs`, and no acceptance scenario, also with two spaces and a tab after its heading.
+
+`tests/main/entry-point.plain`: the well-formed test file, with two spaces and a tab added at the end of its line `# runs`.
+
+result:
+
+```yaml
+conformance tests:
+- id: runs
+acceptance tests: []
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# duplicate-in-file
+A scenario-id met a second time in the file fails, at the second heading.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+
+# runs
+It runs again.
+```
+
+findings:
+
+```yaml
+- name: duplicate-scenario-id
+  fields:
+    scenario_id: runs
+  about:
+    file: tests/main/entry-point.plain
+    section: acceptance tests
+    scenario_id: runs
+```
+
+# text-before-first-heading
+In each section, the first text line ahead of its first heading fails, a heading of level two or one indented by a space included, and the lines after it do not.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+## runs
+It runs.
+# runs
+It runs.
+
+***acceptance tests***
+
+ # walks
+It walks.
+# walks
+It walks.
+```
+
+findings:
+
+```yaml
+- name: content-before-first-scenario
+  fields:
+    heading: conformance tests
+    raw: "## runs"
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+- name: content-before-first-scenario
+  fields:
+    heading: acceptance tests
+    raw: " # walks"
+  about:
+    file: tests/main/entry-point.plain
+    section: acceptance tests
+```
+
+# bare-hash-heading
+A heading `#` alone and each heading with capitals fail, and two headings with the same invalid id are not duplicates.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+***conformance tests***
+
+#
+It runs.
+
+# Walks
+It walks.
+
+# Walks
+It walks again.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: invalid-scenario-id
+  fields:
+    raw: ""
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+- name: invalid-scenario-id
+  fields:
+    raw: Walks
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+- name: invalid-scenario-id
+  fields:
+    raw: Walks
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+```
+
+***acceptance tests***

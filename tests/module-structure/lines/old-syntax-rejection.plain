@@ -1,0 +1,46 @@
+---
+module: module-structure
+func_id: old-syntax-rejection
+---
+
+***conformance tests***
+
+# line-after-whitespace-control
+{% raw %}
+A paragraph inside an `if` whose tag trims the blank lines after it has its own line of the file, 8, and `functional-specs-without-functionality`, about the whole `functional specs` section, has no line: a finding with a line fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+{% if true -%}
+
+
+Stray text.
+{% endif %}
+
+***functional specs***
+```
+
+findings:
+
+```yaml
+- name: text-outside-functional-specs
+  fields:
+    raw: Stray text.
+  about:
+    file: main.plain
+    section: implementation reqs
+  line: 8
+- name: functional-specs-without-functionality
+  fields: {}
+  about:
+    file: main.plain
+    section: functional specs
+```
+{% endraw %}
+
+***acceptance tests***

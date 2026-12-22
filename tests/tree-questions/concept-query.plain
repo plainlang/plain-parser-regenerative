@@ -1,0 +1,84 @@
+---
+module: tree-questions
+func_id: concept-query
+---
+
+***conformance tests***
+
+# undefined-in-first-use-order
+The text `A <Shelf> holds a <Task> on a <Shelf> for :Implementation:.` uses `<Shelf>` and then `<Task>`, which the tree does not define, and `:Implementation:`, which is predefined.
+
+tree in:
+
+```yaml
+implementation reqs:
+  - markdown: "- :Implementation: is built from this module alone."
+functional specs:
+  - {id: entry-point, markdown: ":Implementation: has an entry point."}
+```
+
+asked:
+
+```yaml
+- {question: undefined concepts, text: "A \x3AShelf\x3A holds a \x3ATask\x3A on a \x3AShelf\x3A for :Implementation:."}
+```
+
+answer:
+
+```yaml
+- ["\x3AShelf\x3A", "\x3ATask\x3A"]
+```
+
+# defined-concept-left-out
+{% raw %}
+The text `A <Shelf> holds a <Task> in a <Crate>.` uses `<Task>` alone of the concepts a tree that defines `<Shelf>`, and `<Crate>` through a code variable, does not define.
+
+tree in:
+
+```yaml
+definitions:
+  - markdown: "- \x3AShelf\x3A is a rack."
+  - markdown: "- {{ c }} is a crate."
+    code_variables: [{name: c, value: "\x3ACrate\x3A"}]
+implementation reqs:
+  - markdown: "- :Implementation: is built from this module alone."
+functional specs:
+  - {id: entry-point, markdown: ":Implementation: has an entry point."}
+```
+
+asked:
+
+```yaml
+- {question: undefined concepts, text: "A \x3AShelf\x3A holds a \x3ATask\x3A in a \x3ACrate\x3A."}
+```
+
+answer:
+
+```yaml
+- ["\x3ATask\x3A"]
+```
+{% endraw %}
+
+# colon-after-digit-opens-no-token
+The text `It meets at 10`, a colon, `30`, a colon and `00.` uses no concept, its colons written `\x3A` in the YAML.
+
+tree in:
+
+```yaml
+functional specs:
+  - {id: entry-point, markdown: ":Implementation: has an entry point."}
+```
+
+asked:
+
+```yaml
+- {question: undefined concepts, text: "It meets at 10\x3A30\x3A00."}
+```
+
+answer:
+
+```yaml
+- []
+```
+
+***acceptance tests***

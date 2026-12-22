@@ -1,0 +1,112 @@
+---
+description: The parse and check commands, config lookup, usage errors, exit codes and what each command prints.
+requires:
+  - project
+import:
+  - plain-terms
+  - cli-stack
+---
+
+***definitions***
+
+- :CommandLineErrors: are the :ErrorEntry: items of [command-line.yaml](resources/errors/command-line.yaml), about the command line itself.
+
+- :Config: is the YAML file named by `--config-name`, by default `config.yaml`.
+  - It may hold `template-dir`, `tests-folder` and `conformance-tests-script`.
+
+- :ParseDocument: is the JSON document `parse` prints, in a success form and an error form, shaped as [parse-output.schema.json](resources/parse-output.schema.json) says.
+
+- :ParseCommand: is the command line `plain-parser parse <file> [--template-dir DIR] [--tests-folder DIR]... [--config-name NAME]`.
+
+- :CheckCommand: is the command line `plain-parser check <file> [--template-dir DIR] [--tests-folder DIR]... [--config-name NAME]`.
+
+- :CommandLine: runs :ParseCommand: or :CheckCommand:, given its arguments, and returns the exit code.
+
+***test reqs***
+
+- :ConformanceTests: of this module run :CommandLine: with the arguments a scenario gives, in the folder holding the scenario's files unless the scenario names a folder there, and check its exit code and what it prints on standard output and standard error.
+
+- :ConformanceTests: of this module take what a scenario expects from its text, and a scenario of this module shows no labelled block.
+
+- :ConformanceTests: of this module compare a printed :Finding: with its `:<line>` left out, unless the scenario shows that line.
+
+***functional specs***
+
+# check-ok
+:CheckCommand: reads the project of its file argument with :ReadProject: alone, linked files loaded, and for a project with no :Finding: prints `<file>: OK`, with the file argument as given, on standard output and exits with 0.
+  - :TemplateDirs: start with the directory of the file argument.
+
+# parse-command
+:ParseCommand: reads the project as :CheckCommand: does, linked files not loaded, and prints :ParseDocument: on standard output.
+  - For a project with no :Finding: it prints the success form and exits with 0.
+  - Otherwise it prints the error form, listing every :Finding:, and exits with 1.
+  - It prints nothing on standard error.
+
+# usage-errors
+A command line without a command, with a command other than `parse` and `check`, without the file argument, or with an option neither command takes, is a usage error, unless it holds `-h` or `--help`: what such a command line prints and returns is left open.
+  - A usage error exits with 2, prints an error message naming the fault on standard error, and prints nothing on standard output.
+  - No file is read for such a command line.
+  - The error message of a usage error that is an entry of :CommandLineErrors: ends with a space and the entry's name in square brackets, such as `[config-file-not-readable]`.
+
+# config-lookup
+:Config: is looked up in the directory of the file argument and then in the working directory, before the entry module is read.
+  - Its `template-dir` names the second directory of :TemplateDirs:.
+  - A file found in both places, at two different paths, fails with `config-file-in-two-places` naming both directories, a usage error.
+  - The working directory being the directory of the file argument finds one file.
+  - A :Config: found in neither place is not an error, and the command runs without one.
+
+# config-reading
+:Config: is read as a YAML mapping whose keys may be spelled with `-` or `_`.
+  - Any other key is ignored.
+  - A :Config: whose YAML is empty or null holds no keys.
+  - A key whose value is an empty string or null counts as absent.
+  - A key spelled both ways is read in its `_` spelling, unless that value counts as absent, when the `-` spelling is read.
+  - The spelling not read is ignored whatever its value.
+
+# config-read-errors
+A :Config: file that cannot be opened, is not UTF-8, does not read as YAML or whose YAML is not a mapping fails with `config-file-not-readable`, a usage error.
+  - This holds also when the entry module does not exist.
+  - A mapping that holds a key twice does not read as YAML.
+
+# config-value-kinds
+A :Config: value of the wrong kind fails with `config-file-not-readable`, a usage error.
+  - A `template-dir` or `conformance-tests-script` value is text or absent.
+  - A `tests-folder` value is text, a list of texts or absent, and its list holds no empty item.
+
+# template-dir-option
+`--template-dir` replaces the `template-dir` of :Config:.
+  - A relative `--template-dir` is taken from the working directory, and `--template-dir ""` counts as not given.
+
+# tests-folder-option
+:TestsFolders: are the `--tests-folder` directories in the order given, else the `tests-folder` of :Config:.
+  - The `tests-folder` of :Config: is one path or a list, read in its order.
+  - With no `--tests-folder` and no `tests-folder` in :Config:, no test plain file is read.
+  - `--tests-folder` replaces the folders of :Config:, it does not add to them.
+  - An empty `--tests-folder` value is left out, so `--tests-folder ""` alone counts as not given, as `--template-dir ""` does.
+
+# conformance-script
+A :Config: naming a `conformance-tests-script` makes :ReadProject: require a :TestPlainFile: for every :Functionality:.
+  - Such a :Config: with no tests folder from `--tests-folder` or :Config: fails with `conformance-script-without-tests-folder`, a usage error, also when the entry module does not exist.
+
+# entry-path
+The file argument of :ParseCommand: and :CheckCommand: is the path of the entry module, a relative one taken from the working directory.
+  - The path joined to the working directory has its `.` and `..` segments cancelled in the text, before any file is opened.
+  - No symlink is resolved when segments are cancelled.
+  - The paths of `--template-dir` and `--tests-folder` are cancelled in the same way.
+  - So are the paths of :Config:, joined to the directory holding :Config:, not the working directory.
+  - The entry module is never looked up in another directory of :TemplateDirs:.
+  - A path ending in `.plain` that names no file fails with `module-not-found` of :FileErrors:, its `module` being the path as given, and no module is read.
+
+# check-command
+:CheckCommand: of a project with a :Finding: prints every :Finding: on standard error, exits with 1 and prints nothing on standard output.
+  - A :Finding: is printed as its printed file, then `:` and its `line` when its stack gives one, then `: ` and its message, each later line of the message indented by two spaces.
+  - The printed file of a :Finding: is the first directory of :TemplateDirs: holding a file at its `file`, joined with its `file`, or, when none holds one, the directory of the file argument joined with its `file`.
+  - Each directory is written as the command was given it: the directory of the file argument and `--template-dir` as given, and the `template-dir` of :Config: joined to the directory holding :Config:, the working directory being written as `.`.
+  - In a printed file, each `.` segment is dropped and each `..` after a name is cancelled with that name, as text.
+  - The findings are sorted by printed file, comparing by Unicode code point, then by `line`, those without a `line` first within their file.
+
+# output-encoding
+:ParseDocument: and the `<file>: OK` line are written as UTF-8 bytes whatever the encoding of standard output.
+
+# output-closed
+A standard output that is a pipe whose reader has closed leaves the exit code as it is, and nothing is printed on standard error.

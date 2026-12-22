@@ -1,0 +1,504 @@
+---
+module: chain
+func_id: link-collection
+---
+
+***conformance tests***
+
+# same-text-in-two-modules
+:ReadProject: given `main.plain`, which links the text `notes` to `b.md` while `base` links it to `a.md`, has `modules` holding `base` and `main` and no finding.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](b.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+- See [notes](a.md).
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`a.md`:
+
+```markdown
+Notes.
+```
+
+`b.md`:
+
+```markdown
+Notes.
+```
+
+result:
+
+```yaml
+modules:
+- name: base
+- name: main
+findings: []
+```
+
+# text-to-second-target
+:ReadProject: given `main.plain`, which links the text `notes` to `a.md` twice and to `b.md`, fails with `same-link-text-for-two-files` once for each of the two targets.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](a.md), then [notes](a.md) again.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point, see [notes](b.md).
+```
+
+`a.md`:
+
+```markdown
+Notes.
+```
+
+`b.md`:
+
+```markdown
+Notes.
+```
+
+findings:
+
+```yaml
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: a.md
+  about:
+    file: main.plain
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: b.md
+  about:
+    file: main.plain
+```
+
+# target-under-second-text
+:ReadProject: given `main.plain`, which links `[notes](a.md)`, `[design](a.md)` and `[notes](b.md)`, fails with `same-link-text-for-two-files` for both links of `notes` and with `same-file-under-two-link-texts` for both links to `a.md`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](a.md) and [design](a.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point, see [notes](b.md).
+```
+
+`a.md`:
+
+```markdown
+Notes.
+```
+
+`b.md`:
+
+```markdown
+Notes.
+```
+
+findings:
+
+```yaml
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: a.md
+  about:
+    file: main.plain
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: b.md
+  about:
+    file: main.plain
+- name: same-file-under-two-link-texts
+  fields:
+    text: notes
+    target: a.md
+  about:
+    file: main.plain
+- name: same-file-under-two-link-texts
+  fields:
+    text: design
+    target: a.md
+  about:
+    file: main.plain
+```
+
+# targets-compared-as-written
+:ReadProject: given `main.plain`, which links the text `notes` to `notes.md` and to `alias.md`, fails with `same-link-text-for-two-files` for each link, although both files hold the same text.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point, see [notes](alias.md).
+```
+
+`notes.md`:
+
+```markdown
+Notes.
+```
+
+`alias.md`:
+
+```markdown
+Notes.
+```
+
+findings:
+
+```yaml
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: notes.md
+  about:
+    file: main.plain
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: alias.md
+  about:
+    file: main.plain
+```
+
+# imported-item-counts
+:ReadProject: given `main.plain`, which links the text `notes` to `a.md` while its import `common` links it to `b.md`, fails with `same-link-text-for-two-files` for each link, both in `main.plain`.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - common
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](a.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`common.plain`:
+
+```plain
+***implementation reqs***
+
+- See [notes](b.md).
+```
+
+`a.md`:
+
+```markdown
+Notes.
+```
+
+`b.md`:
+
+```markdown
+Notes.
+```
+
+findings:
+
+```yaml
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: b.md
+  about:
+    file: main.plain
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: a.md
+  about:
+    file: main.plain
+```
+
+# received-item-counts
+:ReadProject: given `main.plain`, which links the text `notes` to `b.md` and receives the definition of `<Note>` linking it to `a.md`, fails with `same-link-text-for-two-files` for each link, both in `main.plain`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](b.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Note>"
+---
+***definitions***
+
+- <Note> is [notes](a.md).
+
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`a.md`:
+
+```markdown
+Notes.
+```
+
+`b.md`:
+
+```markdown
+Notes.
+```
+
+findings:
+
+```yaml
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: a.md
+  about:
+    file: main.plain
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: b.md
+  about:
+    file: main.plain
+```
+
+# both-modules-reported
+:ReadProject: given `main.plain` fails with `same-link-text-for-two-files` for the two links of `notes` in `base.plain` and for the two links of `guide` in `main.plain`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [guide](c.md) and [guide](d.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+- See [notes](a.md) and [notes](b.md).
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`a.md`:
+
+```markdown
+Notes.
+```
+
+`b.md`:
+
+```markdown
+Notes.
+```
+
+`c.md`:
+
+```markdown
+Notes.
+```
+
+`d.md`:
+
+```markdown
+Notes.
+```
+
+findings:
+
+```yaml
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: a.md
+  about:
+    file: base.plain
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: b.md
+  about:
+    file: base.plain
+- name: same-link-text-for-two-files
+  fields:
+    text: guide
+    target: c.md
+  about:
+    file: main.plain
+- name: same-link-text-for-two-files
+  fields:
+    text: guide
+    target: d.md
+  about:
+    file: main.plain
+```
+
+***acceptance tests***
+
+# walk-fault-receives-nothing
+:ReadProject: given `main.plain`, which requires `mid` while `mid` requires `main`, fails with `circular-requires` for both entries alone, `main` receiving no definition of `mid`.
+- `mid` exports `<Note>`, whose definition links `notes` to `a.md`, and `main` links `notes` to `b.md`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - mid
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+- :Implementation: keeps its [notes](b.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`mid.plain`:
+
+```plain
+---
+requires:
+  - main
+exported_concepts:
+  - "<Note>"
+---
+***definitions***
+
+- <Note> is kept in [notes](a.md).
+
+***implementation reqs***
+
+- :Implementation: follows the middle rule.
+
+***functional specs***
+
+# middle-step
+:Implementation: does the middle step.
+```
+
+`a.md`:
+
+```markdown
+Notes.
+```
+
+`b.md`:
+
+```markdown
+Notes.
+```
+
+findings:
+
+```yaml
+- name: circular-requires
+  fields:
+    module: mid
+  about:
+    file: main.plain
+- name: circular-requires
+  fields:
+    module: main
+  about:
+    file: mid.plain
+```

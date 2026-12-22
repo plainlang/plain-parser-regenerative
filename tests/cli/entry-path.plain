@@ -1,0 +1,100 @@
+---
+module: cli
+func_id: entry-path
+---
+
+***conformance tests***
+
+# relative-entry-path
+`plain-parser parse ../proj/main.plain`, run in the directory `other` beside `proj`, prints the success form with the one module `main` and `resources` mapping `notes.md` to `notes.md`.
+
+`proj/main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point, see [the notes](notes.md).
+```
+
+`proj/notes.md`:
+
+```markdown
+Notes.
+```
+
+`other/readme.md`:
+
+```markdown
+Readme.
+```
+
+# entry-not-looked-up-in-template-dir
+`plain-parser parse proj/only.plain --template-dir tpl`, `proj` holding no `only.plain`, prints the error form and exits with 1.
+- Its `findings` hold one :Finding:, `module-not-found`, its `module` being `proj/only.plain` and the `file` of its `about` `only.plain`.
+
+`tpl/only.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`proj/readme.md`:
+
+```markdown
+Readme.
+```
+
+# config-name-option
+`plain-parser parse proj/main.plain --config-name conf/other.yaml`, run in the directory holding `proj` and `lib`, prints the success form with the modules `base` and `main`.
+- `template-dir` is taken from `proj/conf`, the directory holding the config file.
+- Without the option, the same command prints the error form whose one :Finding: is `module-not-found`, its `module` being `base`.
+
+`proj/main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`lib/base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`proj/conf/other.yaml`:
+
+```yaml
+template-dir: ../../lib
+```
+
+***acceptance tests***

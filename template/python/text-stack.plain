@@ -1,0 +1,41 @@
+---
+description: Python library hooks for the text core module.
+import:
+  - stack-common
+required_concepts: [":TemplateDirs:", ":IncludedTemplates:", ":Frontmatter:", ":CodeVariable:", ":LiquidErrors:", ":RenderedText:"]
+---
+
+***implementation reqs***
+
+- The YAML of a :Frontmatter: is read with PyYAML's `BaseLoader`, except that a key met twice in one mapping fails.
+
+- `{% raw %}{% include %}{% endraw %}` is a tag of the parser's own, registered as `env.tags["include"]` in place of liquid2's.
+
+- Liquid runs once per file read.
+
+- The Liquid environment has a file-system loader over :TemplateDirs: and `FalsyStrictUndefined` as its undefined type.
+
+- :IncludedTemplates: holds each template the file-system loader of the Liquid environment loads, under the name it was asked for, never its full path.
+
+- The `code_variable` and `prohibited_chars` filters are registered on the Liquid environment, each checking its arguments in a `validate` that raises `LiquidSyntaxError`.
+
+- Each output of a :CodeVariable: passes the variable's name to the `code_variable` filter, through an output tag of the parser's own registered as `env.tags["__OUTPUT"]`.
+
+- The value of a :CodeVariable: is `to_liquid_string` of `liquid2.stringify`.
+
+- The `code_variable` filter keeps its records with the read that renders it, never across reads.
+
+- `invalid-liquid` is built from the fields of the `LiquidError` liquid2 raises while it parses a file's body or a template, never from its string form.
+  - Its `template` is the error's `template_name`.
+  - Its `engine_message` is the error's `message`.
+  - Its `line` and 0-based `column` come from the error's `token`, left out when `token.start` is negative.
+
+- A `LiquidError` raised while Liquid renders is `liquid-render-error` when no other error of :LiquidErrors: stands for it, built from the error's fields as `invalid-liquid` is.
+
+- An `UndefinedError` is `undefined-liquid-variable` wherever liquid2 raises it, its `template` being the error's `template_name`.
+
+- A `TemplateNotFoundError` is `included-template-not-found` wherever liquid2 raises it, its `template` being the name not found.
+
+- The `engine_message` of `undefined-liquid-variable` and of `included-template-not-found` is the library's message.
+
+- The file line that each piece of the :RenderedText: comes from is recorded by tags of the parser's own registered as `env.tags["__CONTENT"]` and `env.tags["__RAW"]`, python-liquid2's literal-text and `raw` pieces.

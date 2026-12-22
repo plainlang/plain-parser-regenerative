@@ -1,0 +1,188 @@
+---
+module: project
+func_id: resource-map
+---
+
+***conformance tests***
+
+# imported-item-link
+:ReadProject: given `main.plain` maps `notes.md` once, linked twice by `main` and once by the module `common` it imports.
+- :TestsFolders: are `tests`.
+- `resources` holds these parts and no others.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - common
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [notes](notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point, see [notes](notes.md).
+```
+
+`common.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the common rule, see [notes](notes.md).
+```
+
+`notes.md`:
+
+```markdown
+Notes.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+test files: []
+resources:
+  notes.md:
+    path: notes.md
+findings: []
+```
+
+# targets-of-every-module
+:ReadProject: given `main.plain` maps the targets of `main` and of `base`, which it requires.
+- :TestsFolders: are `tests`.
+- `resources` holds these parts and no others.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [beta](b.md) and [alpha](a.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule, see [zeta](z.md).
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`a.md`:
+
+```markdown
+A.
+```
+
+`b.md`:
+
+```markdown
+B.
+```
+
+`z.md`:
+
+```markdown
+Z.
+```
+
+result:
+
+```yaml
+modules:
+- name: base
+- name: main
+test files: []
+resources:
+  z.md:
+    path: z.md
+  b.md:
+    path: b.md
+  a.md:
+    path: a.md
+findings: []
+```
+
+# linked-in-two-modules
+:ReadProject: given `main.plain` maps `notes.md` once, although both `main` and `base` link it.
+- :TestsFolders: are `tests`.
+- `resources` holds these parts and no others.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [apple](a.md) and [notes](notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule, see [notes](notes.md).
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+`a.md`:
+
+```markdown
+A.
+```
+
+`notes.md`:
+
+```markdown
+Notes.
+```
+
+result:
+
+```yaml
+modules:
+- name: base
+- name: main
+test files: []
+resources:
+  notes.md:
+    path: notes.md
+  a.md:
+    path: a.md
+findings: []
+```
+
+***acceptance tests***

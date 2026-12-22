@@ -1,0 +1,71 @@
+---
+module: test-file
+func_id: scenario-fences
+---
+
+***conformance tests***
+
+# fence-part-of-text
+A fence of `runs` and the heading, section and comment lines inside it are part of its text.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+~~~plain
+
+***conformance tests***
+
+# runs
+It prints:
+
+```
+# not-a-heading
+***not a section***
+> not a comment
+```
+
+***acceptance tests***
+~~~
+
+conformance tests:
+
+```yaml
+- id: runs
+  text: "It prints:\n\n```\n# not-a-heading\n***not a section***\n> not a comment\n```"
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# unclosed-fence
+A fence left open at the end of the file fails, and the section line it holds is not reported missing.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+~~~plain
+
+***conformance tests***
+
+# runs
+It prints:
+```
+# not-a-heading
+
+***acceptance tests***
+~~~
+
+findings:
+
+```yaml
+- name: scenario-code-block-not-closed
+  fields:
+    scenario_id: runs
+  about:
+    file: tests/main/entry-point.plain
+    section: conformance tests
+    scenario_id: runs
+```
+
+***acceptance tests***

@@ -1,0 +1,186 @@
+---
+description: The words, the tree, the module, test-file and project calls, their results and the finding, shared by every core module of the parser. Every core module imports it.
+---
+
+***definitions***
+
+- :ErrorEntry: is one named error of a topic file of errors, with its message and its fields, as [the errors readme](resources/errors/README.md) says. A rule cites it by its name, such as `frontmatter-not-yaml`.
+
+- :FileErrors: are the :ErrorEntry: items of [files.yaml](resources/errors/files.yaml), about a file the parser is given or finds.
+
+- :FrontmatterErrors: are the :ErrorEntry: items of [frontmatter.yaml](resources/errors/frontmatter.yaml), about the frontmatter of a module or a test plain file.
+
+- :LiquidErrors: are the :ErrorEntry: items of [liquid.yaml](resources/errors/liquid.yaml), about the Liquid of a module, a test plain file or an included template.
+
+- :ConceptErrors: are the entries of [concepts.yaml](resources/errors/concepts.yaml), each an :ErrorEntry:, about how a concept is defined, listed, used, exported or required.
+
+- :TestFileStructureErrors: are the :ErrorEntry: items of [test-file-structure.yaml](resources/errors/test-file-structure.yaml), about the sections and scenarios of a test plain file.
+
+- :ModuleErrors: are the :ErrorEntry: items of [modules.yaml](resources/errors/modules.yaml), about how modules build on each other through `import` and `requires`.
+
+- :PlainModule: is a UTF-8 text file ending in `.plain`: optional YAML frontmatter, then a Liquid template that renders to a CommonMark document.
+
+- :ModuleName: is the name of a :PlainModule:, its file name without `.plain` and without the directories of its path, such as `main` for `/work/specs/main.plain`.
+
+- :TemplateDirs: are the directories searched, in order, for the templates a module includes and for the modules a project reads.
+
+- :TestsFolders: are the directories searched, in order, for test plain files.
+
+- :ImportedModule: is a :PlainModule: named in the `import` list of another module, its importer.
+
+- :RequiredModule: is a :PlainModule: named in the `requires` list of another module.
+
+- :RequiresChain: is the entry module of a project and every module reached from it through `requires`, root first and the entry last.
+
+- :ReceivedDefinitions: of a module are the `definitions` items it receives from the modules it lists in `requires`.
+
+- :Frontmatter: is the YAML block at the top of a module or a test plain file, between two delimiter lines.
+  - It starts at the file's first line that is not blank, when that line is a delimiter line, and ends at the next delimiter line.
+  - A delimiter line is exactly three hyphens, with any spaces and tabs after them.
+  - In a module, the keys `description`, `import`, `requires`, `exported_concepts` and `required_concepts` have meaning, and other keys are kept and ignored.
+
+- :IncludedTemplates: maps the name of each template the module's render loads to its source text.
+
+- :LiquidName: is a name that starts with an ASCII letter or `_` and holds only ASCII letters, digits, `_` and `-`.
+  - It is none of `and`, `blank`, `contains`, `empty`, `false`, `if`, `nil`, `not`, `null`, `or`, `true` and `with`.
+
+- :CodeVariable: is a Liquid output of a :LiquidName: whose filters are `code_variable` alone, or `prohibited_chars` and then `code_variable`, as `{% raw %}{{ name | code_variable }}{% endraw %}`.
+  - Its value is what Liquid prints for the name.
+
+- :RenderedText: is what Liquid renders from the text of a module or a test plain file, its :Frontmatter: lines left empty.
+  - A check, and a text a finding quotes, read each placeholder of a :CodeVariable: in the :RenderedText: as its value.
+
+- :WellFormedModule: is the smallest :PlainModule: that parses, exactly the text of [well-formed-module.txt](resources/fixtures/well-formed-module.txt).
+
+- :SectionName: is one of `definitions`, `implementation reqs`, `test reqs`, `functional specs`.
+  - The first three are the list sections.
+
+- :ItemText: is the text of an item's blocks, as markdown, with each placeholder of a :CodeVariable: written `{% raw %}{{ <name> }}{% endraw %}`.
+
+- :SpecItem: is one top-level list item of a list section, recorded as its :ItemText: and the `name` and `value` of each :CodeVariable: whose placeholder it holds, in the order rendered.
+
+- :Functionality: is a level-1 heading written with `#` in `functional specs`, holding a func-id, with every block up to the next `#` heading of any level or section marker as its body.
+  - A func-id is runs of lowercase ASCII letters and digits joined by single hyphens, such as `entry-point`.
+  - It is recorded as its func-id, its :ItemText:, its code variables as for a :SpecItem:, and its conformance and acceptance scenarios.
+
+- :TestPlainFile: is a `.plain` file whose :Frontmatter: has exactly the keys `module` and `func_id`, naming the :Functionality: its scenarios bind to, with the sections `conformance tests` then `acceptance tests`.
+
+- :Scenario: is one scenario of a section of a :TestPlainFile:, opened by a heading `# <scenario-id>`, recorded as its `id`, its `text`, its `linked_resources` and the `name` and `value` of each :CodeVariable: whose placeholder its text holds.
+
+- :LinkedResource: is a CommonMark link in a :SpecItem:, the body of a :Functionality: or the text of a :Scenario:, recorded as its `text` and its `target` as CommonMark reads them, each placeholder of a :CodeVariable: read as its value.
+
+- :LinkErrors: are the entries of [links.yaml](resources/errors/links.yaml), each an :ErrorEntry:, about one :LinkedResource: or the file it links, their `text` and `target` being the link's.
+
+- :ResourceMap: of a project maps each linked target to an entry holding its `path`, and with linked files loaded its `text`.
+
+- :ConceptToken: is a match of `:[+\-.0-9A-Za-z_]+:` anywhere in a text, code spans included, unless an ASCII letter or digit stands directly before its first colon.
+
+- :PredefinedConcept: is one of `:ConformanceTests:`, `:UnitTests:`, `:AcceptanceTest:`, `:AcceptanceTests:`, `:Implementation:`, `:plainDefinitions:`, `:plainImplementationReqs:`, `:plainFunctionality:`, `:plainTestReqs:`, `:plainImplementationCode:`.
+
+- :Definition: is `- :<name>:` followed by any number of `,` and `:<name>:` pairs, with any whitespace or none after each comma, line breaks included, each `<name>` one or more characters, none of them a colon.
+
+- :DefinedConcept: is a name of the first :Definition: in the text of a `definitions` :SpecItem:, written with its colons.
+
+- :SectionTree: is the tree of one module, shaped as [spec-tree.schema.json](resources/spec-tree.schema.json) says.
+  - Each list section present holds a list of :SpecItem:, and `functional specs` a list of :Functionality:.
+
+- :TreeQuestionErrors: are the :ErrorEntry: items of [helper-functions.yaml](resources/errors/helper-functions.yaml), that a question of a :SectionTree: gives its caller.
+
+- :Finding: is one fault of a file, recorded as its `name`, its `fields` and its `about`.
+  - `name` is the name of an :ErrorEntry:, and `fields` holds a value for each field of that entry, an optional field only when it has a value.
+  - `about` holds `file`: for a module, its file name with its `.plain`, such as `main.plain`, or for a module that an `import` or `requires` entry names, that entry with `.plain`, such as `lib/shared.plain`, never its :ModuleName: nor the directory it is found in; for a test plain file, the path its read is given, such as `tests/main/entry-point.plain`; for the entry path of a project when it fails with `file-extension-not-plain`, its file name, such as `main.txt`; for a linked file, its path in the :ResourceMap:, such as `../tpl/logo.dat`, and its `about` holds only `file`.
+  - A fault of an `import` or `requires` entry is placed in the file that holds the entry, once.
+  - A fault whose error has the field `chain_modules`, found by a check in the :SectionTree: of a module of :RequiresChain:, with its imports merged and its :ReceivedDefinitions: added, is given once, not once per module of :RequiresChain:, at its :SpecItem: or :Functionality: in the file that holds it, and `chain_modules` lists the `name` that `modules` gives each module of :RequiresChain: where the check gives it, root first; where the check gives it in no module, there is no finding.
+  - Any other fault that such a check finds is placed in the file of each module of :RequiresChain: where the check gives it.
+  - The `about` of a fault in a block of the :RenderedText: of the file it names also holds, unless its check states otherwise, `section`, the :SectionName: of the section open at the block, when one is, and `item`, the number of the :SpecItem: the block is in, or `func_id`, the func-id of the :Functionality: it is in, when there is one.
+  - A heading is a block, and a level-1 heading holding a func-id is in the :Functionality: it opens.
+  - The `about` of a fault of a whole section of a module also holds that `section`, and of a fault of a module found by reading the lines of its :RenderedText: apart from its blocks, only `file`.
+  - The `about` of a fault of a line of the :RenderedText: of a test plain file, of a link of a :Scenario: or of a whole :Scenario: also holds `section`, `conformance tests` or `acceptance tests`, the section open at the line or :Scenario:, or for a section line the one open before it, when one is, and `scenario_id`, the id of that :Scenario: or of the one the line is in, when that id is valid.
+  - Items are counted from 1 within a section, across its lists in order. Only top-level items count, so a fault in a nested item carries its top-level item's number.
+  - Items of a section opened again count on from its earlier items.
+  - A finding that names no section carries no `item`.
+  - A stack may give a :Finding: parts of its own beside these three, such as a message or a `line`.
+  - The `line` a stack gives a fault in a block of the :RenderedText: is the line of the module's file, counted from 1, on which the block or list item at fault starts, and for a fault of one line, such as a line joined to a comment or a line inside an HTML block, that line.
+    - Text of the module's own file keeps its own line, also inside `raw`, after a comment and after whitespace control.
+    - Text an `include` or an output writes has that tag's line.
+    - In a test plain file, it is the line of the file that the line at fault comes from, counted as above, and for a fault of a whole :Scenario:, that of its heading.
+    - A fault of a link, in a module or a :Scenario:, has the line on which the innermost block holding the link starts, such as a nested item or a later paragraph, not that of its :SpecItem:, :Functionality: or :Scenario:.
+  - The `line` a stack gives a fault of :LiquidErrors: is the line of the file at fault that holds the tag or output at fault, counted as above.
+    - A fault inside an included template has the line of its `include` tag.
+  - A rule that says a module or a file fails with an error means that its read gives a :Finding: of that error.
+
+- :ModuleResult: is what reading a module gives.
+  - `name` is its :ModuleName:.
+  - `frontmatter` is its :Frontmatter: as a mapping, empty when the module has none, and absent when its YAML fails with `frontmatter-not-yaml` or `frontmatter-not-mapping`.
+  - `text` is its :RenderedText:.
+  - `included templates` is its :IncludedTemplates:.
+  - `code variables` lists each placeholder the render records, in the order rendered, with the `name` and the `value` of its :CodeVariable:.
+  - `tree` is its :SectionTree:.
+  - `findings` is the list of its :Finding: items, empty when the module has no fault.
+  - A part that a rule says the module has not is absent.
+
+- :ReadModule: gives the :ModuleResult: of a module, given its file path, its text and :TemplateDirs:.
+  - A fault in the module is a :Finding:, never a failure of :ReadModule:.
+  - It reads the one file it is given and follows no `import` or `requires` entry.
+
+- :TestFileResult: is what reading a test plain file gives.
+  - `module` and `func_id` are the values of its :Frontmatter:, each absent when it cannot be read.
+  - `conformance tests` and `acceptance tests` list the :Scenario: items of each section.
+  - `findings` is the list of its :Finding: items, empty when the file has no fault.
+  - A part that a rule says the file has not is absent.
+
+- :ReadTestFile: gives the :TestFileResult: of a test plain file, given its path, its text and :TemplateDirs:.
+  - A fault in the file is a :Finding:, never a failure of :ReadTestFile:.
+
+- :ProjectResult: is what reading a project gives.
+  - `modules` lists the modules of its :RequiresChain:, root first and the entry module last, each with its `name` and its `tree`, its :SectionTree: with the items of its imports merged and its :ReceivedDefinitions: added.
+    - The `name` of the entry module is its :ModuleName:, and that of every other module the `requires` entry that names it, such as `sub/base`.
+  - A module that is an :ImportedModule: and not a module of :RequiresChain: has no entry of its own.
+  - The entry module with no `tree` is listed with its `name` alone.
+  - `test files` lists each :TestPlainFile: bound, with its `name`, `module` and `func_id`.
+  - `resources` is its :ResourceMap:.
+  - `findings` is the list of the :Finding: items of every file the project reads, empty when no file has a fault.
+  - A part that a rule says the project has not is absent.
+
+- :ReadProject: gives the :ProjectResult: of a project, given the file path of its entry module, :TemplateDirs:, :TestsFolders:, whether every :Functionality: needs a test plain file, and whether linked files are loaded.
+  - A fault in a file it reads is a :Finding:, never a failure of :ReadProject:.
+
+***test reqs***
+
+- :ConformanceTests: call :ReadModule: alone, with the path and text of `main.plain` and :TemplateDirs:, unless the test reqs of their module name another call.
+
+- A scenario that calls :ReadProject: gives it the path the scenario gives, relative to the folder holding its files, the scenario's :TemplateDirs:, no :TestsFolders:, no test plain file required and no linked file loaded, unless it says otherwise.
+
+- :ConformanceTests: write each file a scenario shows, and no other file.
+  - A scenario shows a file as a line holding its path as a code span and a colon, then a fenced code block.
+  - The file's text is the block's lines, each ended by a line break.
+  - A file shown as "the well-formed module, then" is the text of :WellFormedModule: followed by the block's lines.
+  - A line around the block that holds only a Liquid `raw` or `endraw` tag is not part of the file.
+  - A bullet "`<x>` is a symlink to `<y>`" makes `<x>` a symlink to `<y>`, both paths taken from the folder holding the scenario's files.
+
+- In a scenario, a name in angle brackets that starts with a capital letter stands for that name with a colon on each side, so `<Task>` is `Task` with a colon on each side.
+  - In a labelled block, it is read in each value once the block is read as YAML, never in the block's text.
+  - In a file a scenario shows, it is read in the file's text before the file is written.
+
+- After its files, a scenario shows one labelled block, then the blocks the rules below name, unless the test reqs of its module give it other blocks; a block is a line holding the label and a colon, then a fenced code block.
+  - `text` compares `text` with the block's lines, each ended by a line break, spaces and tabs at the end of a line aside, and "the well-formed module, then" reads as for a file.
+  - `frontmatter`, `included templates`, `code variables` and `findings` hold that part of the call's result as YAML.
+  - `tree` holds `tree` as YAML, `null` where the module has no `tree`, and `tree, <section>` holds that section of it.
+  - `modules` holds `modules` as YAML, `null` where the project has no `modules`.
+  - `result` holds parts of the call's result, for an input with no :Finding:, as YAML, each under its name.
+
+- A scenario of a read whose labelled block is not `findings` or `result` then shows a `findings` block holding `[]`, and its input has no :Finding:.
+
+- A scenario whose input has a :Finding: compares its findings only, and a part of the result only where it then shows a block of that part.
+
+- A block matches when each part it shows holds the value shown, a list holding as many entries as shown and `frontmatter` and `included templates` exactly the keys shown; any other part it does not show is not compared.
+  - A :Finding: is compared by its `name`, `fields` and `about`, and its `fields` and `about` hold exactly the parts shown, the fields marked `from` aside.
+  - A field marked `from` and the `placeholder` of a code variable are never shown, and their values are never compared.
+  - A part a stack adds to a :Finding: is compared only where a scenario shows it.
+
+- A `findings` block matches when the findings are exactly those shown, in any order, each as often as shown.
+
+- Where a scenario says that a value holds these parts and no others, the value fails when it holds any part the block does not show, other than the `placeholder` of an entry of `code variables` and the parts a stack gives a :Finding: of its own, or lacks a part the block shows.
+  - So a :Finding: there fails when it holds any part beside `name`, `fields`, `about` and the parts its stack gives it.
+
+- Unless a scenario says otherwise, :TemplateDirs: are the directory holding `main.plain`, then `templates` beside it when the scenario shows a file there.

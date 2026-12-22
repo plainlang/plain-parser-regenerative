@@ -1,0 +1,8 @@
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [up](../up.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.

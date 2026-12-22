@@ -1,0 +1,118 @@
+---
+module: concepts
+func_id: cycle-order
+---
+
+***conformance tests***
+
+# eleven-cycles-show-ten
+:ReadProject: given `main.plain` fails with `circular-definitions`, its `count` being 11 and its `cycles` the cycles from `<Hub>` to `<Step1>` up to `<Step10>`.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Hub> uses <Step1>, <Step2>, <Step3>, <Step4>, <Step5>, <Step6>, <Step7>, <Step8>, <Step9>, <Step10>, <Step11>.
+
+- <Step1> returns to <Hub>.
+
+- <Step2> returns to <Hub>.
+
+- <Step3> returns to <Hub>.
+
+- <Step4> returns to <Hub>.
+
+- <Step5> returns to <Hub>.
+
+- <Step6> returns to <Hub>.
+
+- <Step7> returns to <Hub>.
+
+- <Step8> returns to <Hub>.
+
+- <Step9> returns to <Hub>.
+
+- <Step10> returns to <Hub>.
+
+- <Step11> returns to <Hub>.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: circular-definitions
+  fields:
+    count: 11
+    cycles:
+    - "<Hub> -> <Step1> -> <Hub>"
+    - "<Hub> -> <Step2> -> <Hub>"
+    - "<Hub> -> <Step3> -> <Hub>"
+    - "<Hub> -> <Step4> -> <Hub>"
+    - "<Hub> -> <Step5> -> <Hub>"
+    - "<Hub> -> <Step6> -> <Hub>"
+    - "<Hub> -> <Step7> -> <Hub>"
+    - "<Hub> -> <Step8> -> <Hub>"
+    - "<Hub> -> <Step9> -> <Hub>"
+    - "<Hub> -> <Step10> -> <Hub>"
+  about:
+    file: main.plain
+```
+
+# first-ten-of-many-cycles
+:ReadProject: given `main.plain` fails with `circular-definitions`, its `count` being 11 and its `cycles` ten of the eleven cycles taken, so that `<Alpha> -> <Beta> -> <Delta> -> <Alpha>` is not among them.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Alpha> uses <Beta>, <Gamma>, <Delta>.
+
+- <Beta> uses <Alpha>, <Gamma>, <Delta>.
+
+- <Gamma> uses <Alpha>, <Beta>, <Delta>.
+
+- <Delta> uses <Alpha>, <Beta>, <Gamma>.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: circular-definitions
+  fields:
+    count: 11
+    cycles:
+    - "<Alpha> -> <Beta> -> <Alpha>"
+    - "<Alpha> -> <Gamma> -> <Alpha>"
+    - "<Alpha> -> <Delta> -> <Alpha>"
+    - "<Alpha> -> <Beta> -> <Gamma> -> <Alpha>"
+    - "<Alpha> -> <Gamma> -> <Beta> -> <Alpha>"
+    - "<Alpha> -> <Delta> -> <Beta> -> <Alpha>"
+    - "<Alpha> -> <Delta> -> <Gamma> -> <Alpha>"
+    - "<Alpha> -> <Beta> -> <Delta> -> <Gamma> -> <Alpha>"
+    - "<Alpha> -> <Gamma> -> <Delta> -> <Beta> -> <Alpha>"
+    - "<Alpha> -> <Delta> -> <Beta> -> <Gamma> -> <Alpha>"
+  about:
+    file: main.plain
+```
+
+***acceptance tests***

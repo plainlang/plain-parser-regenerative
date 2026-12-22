@@ -1,0 +1,65 @@
+# Errors of concepts: how one is defined, listed, used, exported or required.
+
+definition-not-starting-with-concept:
+  message: "Syntax error: Invalid definition specification text: {markdown}. Should start with `- :<concept>:` (where <concept> is any string that does not contain `:`)."
+  fields:
+    markdown: {type: text}
+
+invalid-concept-name:
+  message: "Syntax error: Invalid concept: {candidate}. Should contain only letters, numbers, hyphens and dots."
+  fields:
+    candidate: {type: text}
+
+concept-list-item-not-one-concept:
+  message: "Plain syntax error: Module '{module}' lists an invalid concept in {directive} (`{entry}`). Expected one concept token, e.g. :ConceptName:."
+  fields:
+    directive: {type: text, enum: [exported_concepts, required_concepts]}
+    entry: {type: text}
+  parts:
+    module: "the `file` of its `about`, without `.plain`"
+
+predefined-concept-exported:
+  message: "Plain syntax error: Module '{module}' cannot export default concept {concept}. Only user-defined concepts can be exported."
+  fields:
+    concept: {type: text}
+  parts:
+    module: "the `file` of its `about`, without `.plain`"
+
+undefined-concept-exported:
+  message: "Plain syntax error: Module '{module}' exports undefined concept {concept}. An exported concept must be defined in this module's definitions or in an imported module; a concept inherited through requires cannot be re-exported."
+  fields:
+    concept: {type: text}
+  parts:
+    module: "the `file` of its `about`, without `.plain`"
+
+concept-defined-twice:
+  message: "Syntax error: Concepts were defined multiple times: {concept_list} ."
+  fields:
+    concepts: {type: list of text}
+  parts:
+    concept_list: "each of {concepts}, joined with `, `"
+
+undefined-concept:
+  message: "Syntax error: Concept {concept} is not defined in the definitions. {group}: {markdown}"
+  fields:
+    concept: {type: text}
+    markdown: {type: text}
+    chain_modules: {type: list of text}
+  parts:
+    group: "the `section` of its `about`"
+
+circular-definitions:
+  message: "{header}{cycle_lines}"
+  fields:
+    count: {type: number}
+    cycles: {type: list of text}
+  parts:
+    header: "`Plain syntax error: Found {count} cycle(s) in concept definitions. Cycles are not allowed.` for 10 cycles or fewer, and for more `Plain syntax error: Found more than 10 cycles in concept definitions. Cycles are not allowed.`, a line feed and `Showing the first 10.`"
+    cycle_lines: "for each cycle of {cycles}: two line feeds, `Cycle `, its number counted from 1, `: ` and the cycle, then a line feed and the text of each distinct definition on the cycle, in cycle order"
+
+required-concept-not-defined:
+  message: "Plain syntax error: Not all required concepts were defined. Missing required concepts: {concept_list}."
+  fields:
+    concepts: {type: list of text}
+  parts:
+    concept_list: "each of {concepts}, joined with `, `"

@@ -1,0 +1,127 @@
+---
+module: project
+func_id: resource-paths
+---
+
+***conformance tests***
+
+# file-in-sibling-template-dir
+:ReadProject: given `project/main.plain` gives the target `notes.md`, found in `shared`, the `path` `../shared/notes.md`.
+- :TemplateDirs: are `project`, then `shared`.
+- :TestsFolders: are `project/tests`.
+- `shared` is a symlink to `real-shared`.
+
+`project/main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [notes](notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`real-shared/notes.md`:
+
+```markdown
+Notes.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+test files: []
+resources:
+  notes.md:
+    path: ../shared/notes.md
+findings: []
+```
+
+# parent-segment-cancelled
+:ReadProject: given `main.plain` gives the target `../shared/notes.md`, found from `templates`, the `path` `shared/notes.md`.
+- :TestsFolders: are `tests`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [notes](../shared/notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`shared/notes.md`:
+
+```markdown
+Notes.
+```
+
+`templates/readme.md`:
+
+```markdown
+Templates.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+test files: []
+resources:
+  ../shared/notes.md:
+    path: shared/notes.md
+findings: []
+```
+
+# first-directory-wins
+:ReadProject: given `main.plain` gives the target `notes.md` the `path` `notes.md`, although `templates` holds a `notes.md` too.
+- :TestsFolders: are `tests`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [notes](notes.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`notes.md`:
+
+```markdown
+Notes.
+```
+
+`templates/notes.md`:
+
+```markdown
+Template notes.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+test files: []
+resources:
+  notes.md:
+    path: notes.md
+findings: []
+```
+
+***acceptance tests***

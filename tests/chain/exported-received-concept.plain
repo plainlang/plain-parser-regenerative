@@ -1,0 +1,61 @@
+---
+module: chain
+func_id: exported-received-concept
+---
+
+***conformance tests***
+
+# export-received
+:ReadProject: given `main.plain` fails with `undefined-concept-exported` in `main.plain`, its `concept` being `<Task>`, which only `base` defines and exports.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+exported_concepts:
+  - "<Task>"
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Task>"
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+findings:
+
+```yaml
+- name: undefined-concept-exported
+  fields:
+    concept: "<Task>"
+  about:
+    file: main.plain
+```
+
+***acceptance tests***

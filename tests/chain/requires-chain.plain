@@ -1,0 +1,412 @@
+---
+module: chain
+func_id: requires-chain
+---
+
+***conformance tests***
+
+# requires-parent-only
+:ReadProject: given `main.plain` has `modules` holding `root`, `middle` and `main`, in that order.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - middle
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`middle.plain`:
+
+```plain
+---
+requires:
+  - root
+---
+***implementation reqs***
+
+- :Implementation: follows the middle rule.
+
+***functional specs***
+
+# middle-step
+:Implementation: does the middle step.
+```
+
+`root.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the root rule.
+
+***functional specs***
+
+# root-step
+:Implementation: does the root step.
+```
+
+result:
+
+```yaml
+modules:
+- name: root
+- name: middle
+- name: main
+findings: []
+```
+
+# requires-ancestors-any-order
+:ReadProject: given `main.plain` has `modules` holding `root`, `middle` and `main`, whatever the order of its `requires` list.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - middle
+  - root
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`middle.plain`:
+
+```plain
+---
+requires:
+  - root
+---
+***implementation reqs***
+
+- :Implementation: follows the middle rule.
+
+***functional specs***
+
+# middle-step
+:Implementation: does the middle step.
+```
+
+`root.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the root rule.
+
+***functional specs***
+
+# root-step
+:Implementation: does the root step.
+```
+
+result:
+
+```yaml
+modules:
+- name: root
+- name: middle
+- name: main
+findings: []
+```
+
+# requires-every-ancestor
+:ReadProject: given `main.plain` has `modules` holding `first`, `second`, `third` and `main`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - first
+  - second
+  - third
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`first.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the first rule.
+
+***functional specs***
+
+# first-step
+:Implementation: does the first step.
+```
+
+`second.plain`:
+
+```plain
+---
+requires:
+  - first
+---
+***implementation reqs***
+
+- :Implementation: follows the second rule.
+
+***functional specs***
+
+# second-step
+:Implementation: does the second step.
+```
+
+`third.plain`:
+
+```plain
+---
+requires:
+  - first
+  - second
+---
+***implementation reqs***
+
+- :Implementation: follows the third rule.
+
+***functional specs***
+
+# third-step
+:Implementation: does the third step.
+```
+
+result:
+
+```yaml
+modules:
+- name: first
+- name: second
+- name: third
+- name: main
+findings: []
+```
+
+# entries-not-on-one-path
+:ReadProject: given `main.plain` fails with `required-modules-not-in-one-line` in `main.plain`, its `module` being `right`, although `root`, listed after it, is an ancestor of `left`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - left
+  - right
+  - root
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`left.plain`:
+
+```plain
+---
+requires:
+  - root
+---
+***implementation reqs***
+
+- :Implementation: follows the left rule.
+
+***functional specs***
+
+# left-step
+:Implementation: does the left step.
+```
+
+`right.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the right rule.
+
+***functional specs***
+
+# right-step
+:Implementation: does the right step.
+```
+
+`root.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the root rule.
+
+***functional specs***
+
+# root-step
+:Implementation: does the root step.
+```
+
+findings:
+
+```yaml
+- name: required-modules-not-in-one-line
+  fields:
+    module: right
+  about:
+    file: main.plain
+```
+
+# no-implementation-reqs-with-requires
+:ReadProject: given `main.plain` fails with `missing-implementation-reqs` in `main.plain`, although `base` has an `implementation reqs` item.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+```
+
+findings:
+
+```yaml
+- name: missing-implementation-reqs
+  fields: {}
+  about:
+    file: main.plain
+```
+
+# required-module-missing
+:ReadProject: given `main.plain`, whose `requires` list holds a list entry, `left` and a missing `gone`, fails with `import-or-requires-item-not-module-name` and `module-not-found` in `main.plain` and with `frontmatter-not-yaml` in `odd.plain` alone.
+- `left` requires `odd`, whose frontmatter is not YAML, and `right`.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - [left]
+  - left
+  - gone
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`left.plain`:
+
+```plain
+---
+requires:
+  - odd
+  - right
+---
+***implementation reqs***
+
+- :Implementation: follows the left rule.
+
+***functional specs***
+
+# left-step
+:Implementation: does the left step.
+```
+
+`odd.plain`:
+
+```plain
+---
+requires: [right
+---
+***implementation reqs***
+
+- :Implementation: follows the odd rule.
+
+***functional specs***
+
+# odd-step
+:Implementation: does the odd step.
+```
+
+`right.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the right rule.
+
+***functional specs***
+
+# right-step
+:Implementation: does the right step.
+```
+
+findings:
+
+```yaml
+- name: import-or-requires-item-not-module-name
+  fields:
+    directive: requires
+  about:
+    file: main.plain
+- name: module-not-found
+  fields:
+    module: gone
+  about:
+    file: main.plain
+- name: frontmatter-not-yaml
+  fields: {}
+  about:
+    file: odd.plain
+```
+
+***acceptance tests***

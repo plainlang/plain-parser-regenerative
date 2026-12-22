@@ -1,0 +1,76 @@
+---
+module: module-structure
+func_id: section-markers
+---
+
+***conformance tests***
+
+# escaped-asterisk-is-text
+{% raw %}
+An escaped asterisk and an inline HTML tag are text, so the marker names `implementation*reqs <b>(old)</b>`, no section, and a marker whose name a code variable writes opens that section.
+
+`main.plain`:
+
+```plain
+{% assign s = "implementation reqs" %}
+***implementation\*reqs <b>(old)</b>***
+
+***{{ s | code_variable }}***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: unknown-section
+  fields:
+    heading: implementation*reqs <b>(old)</b>
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# inline-construct-marker-is-text
+A code span or an emphasis between the asterisks makes the paragraph no marker, before the first section too, and a marker with spaces after it is a marker.
+- `main.plain` is the file below with two spaces added at the end of its third line.
+
+`main.plain`:
+
+```plain
+***a *b* c***
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***`implementation reqs`***
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: text-outside-functional-specs
+  fields:
+    raw: implementation reqs
+  about:
+    file: main.plain
+    section: implementation reqs
+- name: text-outside-functional-specs
+  fields:
+    raw: a b c
+  about:
+    file: main.plain
+```
+
+***acceptance tests***

@@ -1,0 +1,14 @@
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+- one
+- two
+
+  > quoted
+
+***acceptance tests***

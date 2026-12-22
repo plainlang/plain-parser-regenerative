@@ -1,0 +1,88 @@
+---
+module: project
+func_id: scenario-merge
+---
+
+***conformance tests***
+
+# duplicate-across-files
+:ReadProject: given `main.plain` fails with `duplicate-scenario-id-across-files` for `runs` of `tests/b.plain`, first used in `tests/a.plain`, and with `undefined-concept-in-scenario` for the `<Task>` that the repeat uses.
+- `main.plain` is the well-formed module.
+- :TestsFolders: are `tests`.
+- `tests/a.plain` is the well-formed test file.
+
+`tests/b.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+# runs
+It runs each <Task>.
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: duplicate-scenario-id-across-files
+  fields:
+    module: main
+    func_id: entry-point
+    first_file: tests/a.plain
+  about:
+    file: tests/b.plain
+    section: conformance tests
+    scenario_id: runs
+- name: undefined-concept-in-scenario
+  fields:
+    concept: <Task>
+    module: main
+  about:
+    file: tests/b.plain
+    section: conformance tests
+    scenario_id: runs
+```
+
+# duplicate-across-sections
+:ReadProject: given `main.plain` fails with `duplicate-scenario-id-across-files` for the acceptance scenario `runs` of `tests/b.plain`, `runs` being a conformance scenario of `tests/a.plain`.
+- `main.plain` is the well-formed module.
+- :TestsFolders: are `tests`.
+- `tests/a.plain` is the well-formed test file.
+
+`tests/b.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+***acceptance tests***
+
+# runs
+It runs again.
+```
+
+findings:
+
+```yaml
+- name: duplicate-scenario-id-across-files
+  fields:
+    module: main
+    func_id: entry-point
+    first_file: tests/a.plain
+  about:
+    file: tests/b.plain
+    section: acceptance tests
+    scenario_id: runs
+```
+
+***acceptance tests***

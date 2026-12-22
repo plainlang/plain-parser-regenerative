@@ -1,0 +1,94 @@
+---
+description: How a project read finds, reads and binds the test plain files of its requires chain, checks their scenarios, and locates, maps and loads the files that modules and scenarios link.
+requires:
+  - chain
+  - concepts
+import:
+  - plain-terms
+  - stack-common
+exported_concepts: [":TestBindingErrors:"]
+---
+
+***definitions***
+
+- :TestBindingErrors: are the :ErrorEntry: items of [test-binding.yaml](resources/errors/test-binding.yaml), about how the test plain files of a project bind to its functionalities and use its concepts.
+
+***test reqs***
+
+- :ConformanceTests: of this module call :ReadProject: alone.
+
+- :ConformanceTests: read the value "the directories of :TemplateDirs:" in a `findings` block as the list of :TemplateDirs: as :ReadProject: is given them.
+
+- :ConformanceTests: read the value "the real path of `<name>`" in a `findings` block as the real path, symlinks followed, of `<name>` taken from the folder holding the scenario's files.
+
+***functional specs***
+
+# project-result
+With :TestsFolders: given, :ReadProject: also gives `test files`.
+  - `resources` is absent when the :ResourceMap: is empty and no :TestsFolders: are given.
+  - A folder of :TestsFolders: that does not exist is skipped, and a file whose name does not end in `.plain` is never read.
+  - Unless it is asked, no :Functionality: needs a :TestPlainFile:.
+  - After a :RequiresWalkFault:, the project has no `modules`.
+
+# test-file-discovery
+Every `.plain` file under :TestsFolders: is read, folder by folder in the given order.
+  - Within one folder, the files of each directory come ahead of its subdirectories, both sorted by name, comparing by Unicode code point.
+  - A symlink to a directory inside a folder of :TestsFolders: is not followed, and a symlink to a file there is read as that file.
+  - The scenarios of the files bound to one :Functionality: are added to it in that order.
+  - A file is checked for `file-not-utf8` and then for `base64-data-in-plain-file`, as a module's text is, before its :Frontmatter: is read.
+  - Every faulty file is reported.
+
+# test-file-reading
+A :TestPlainFile: is read as :ReadTestFile: reads it, given its path relative to the directory of the entry module, with `/` between its parts, which is its `name`.
+  - Its scenarios become the conformance and acceptance scenarios of the :Functionality: it binds to.
+
+# test-file-binding
+A :TestPlainFile: binds to the :Functionality: its `module` and `func_id` name, in any module of :RequiresChain:.
+  - A module is named by the `name` its entry of `modules` has.
+  - A file whose `module` names no module of :RequiresChain: is passed over: its :Frontmatter: is checked in full and its body is not read.
+  - A `func_id` naming no :Functionality: of that module fails with `test-file-for-missing-functionality` of :TestBindingErrors:, its `file` being the file's `name` and its `module` and `func_id` the values read.
+  - A file whose `module` or `func_id` cannot be read binds to nothing, and its scenarios are not checked.
+  - A module with no `tree` gives no `test-file-for-missing-functionality`.
+  - After a :RequiresWalkFault:, no :TestPlainFile: is bound, and no :Finding: of :TestBindingErrors: or about a link of a :Scenario: is given.
+
+# link-location
+Each occurrence of a link is located once, in the file that holds it, from its target and :TemplateDirs: alone.
+  - Its file is the first file at the target's path, searching :TemplateDirs: in order, and a directory at that path does not hide a file in a later directory.
+  - A target that no directory holds fails with `link-target-not-found` of :LinkErrors:, its `directories` being :TemplateDirs: in order.
+  - A target that names only directories fails with `link-target-is-folder`, its `path` being the real path of the first of them.
+  - A file whose real path, symlinks followed, lies outside the real path of every directory of :TemplateDirs: fails with `link-target-outside-project-folders`, its `path` being the file's real path.
+  - A link whose target fails with `link-not-relative`, `link-to-plain-file` or `link-target-path-not-simplified` is not located, and its file is never read; a link with any other fault is located.
+
+# resource-map
+Each target that the modules of :RequiresChain: or their scenarios link is in the :ResourceMap: once, however many times it is linked.
+  - A target found beside the entry module has its target as its `path`.
+  - The same input always gives the same :ResourceMap:.
+
+# resource-paths
+The `path` of a target in the :ResourceMap: is the directory of :TemplateDirs: holding its file, joined with the target as written, then written relative to the directory of the entry module, with `/` between its parts.
+  - A `..` after a name is cancelled with that name, as text, and a `..` leading out of the entry module's directory is kept.
+  - With :TemplateDirs: `app`, then `templates`, a target `notes.md` of `app/main.plain` found in `templates` has the `path` `../templates/notes.md`.
+
+# resource-loading
+With linked files loaded, the file of each target of the :ResourceMap: is UTF-8 text and is the `text` of its entry; with loading off, no linked file is read.
+  - A file that is not UTF-8, Latin-1 text included, fails with `linked-file-not-text` of :LinkErrors:.
+  - A file holding a run that would fail a module's text with `base64-data-in-plain-file` fails with `base64-data-in-linked-file`, its `length` being the length of that run, prefix and padding included, once for each run.
+  - A file gone when it is read fails with `linked-file-no-longer-there`.
+  - Each of these faults is given once for each target, placed in the linked file.
+
+# scenario-links
+Each :LinkedResource: of a :Scenario: passes every check a module's link passes and is located as a module's link is, from :TemplateDirs: alone, never from the directory of its :TestPlainFile:.
+  - A fault of such a link has its `file` being the `name` of the :TestPlainFile: and its `scenario_id` the id of the :Scenario:.
+
+# scenario-concepts
+Every :ConceptToken: of the text of a :Scenario: is a :PredefinedConcept: or a :DefinedConcept: of the `definitions` of the `tree` of the module that the `module` of its :TestPlainFile: names.
+  - Each other concept fails with `undefined-concept-in-scenario` of :TestBindingErrors:, once for each concept of each :Scenario:, placed at the :Scenario:, its `concept` being the concept and its `module` the `name` of that module in `modules`.
+  - A :TestPlainFile: whose `module` names a module with no `tree` or with an :UnmergedImport: gives no `undefined-concept-in-scenario`.
+
+# scenario-merge
+A scenario-id names one :Scenario: of a :Functionality: across the :TestPlainFile: entries bound to it and both their sections.
+  - A scenario-id met again in a later file fails with `duplicate-scenario-id-across-files` of :TestBindingErrors:, placed at the repeat, its `module` being the `name` of the module in `modules`, its `func_id` that of the :Functionality: and its `first_file` the `name` of the file of its first use.
+
+# test-file-requirement
+When every :Functionality: needs a :TestPlainFile:, each :Functionality: of :RequiresChain: has one bound to it, which may hold no :Scenario:.
+  - Each one without fails with `functionality-without-test-file` of :TestBindingErrors:, placed at that :Functionality:.

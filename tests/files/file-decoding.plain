@@ -1,0 +1,27 @@
+---
+module: files
+func_id: file-decoding
+---
+
+***conformance tests***
+
+# invalid-utf8
+:ReadProject: given `main.plain`, whose last line ends in ` It serves caf` followed by the single byte `0xE9`, fails with `file-not-utf8` and has no `modules`.
+- Before that byte, the file holds the lines of the well-formed module, its last line not ended.
+
+findings:
+
+```yaml
+- name: file-not-utf8
+  fields: {}
+  about:
+    file: main.plain
+```
+
+modules:
+
+```yaml
+null
+```
+
+***acceptance tests***

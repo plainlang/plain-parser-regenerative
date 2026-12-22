@@ -1,0 +1,278 @@
+---
+module: chain
+func_id: exported-concepts
+---
+
+***conformance tests***
+
+# export-imported-definition
+:ReadProject: given `main.plain` has `main` with the definition of `glossary` as its one definition.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - glossary
+exported_concepts:
+  - "<Task>"
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`glossary.plain`:
+
+```plain
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: follows the glossary rule.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Task> is a unit of work."
+findings: []
+```
+
+# export-block-list-entry
+:ReadProject: given `main.plain` has `main` with its definition of `<Task>` as its one definition, the entry written unquoted.
+
+`main.plain`:
+
+```plain
+---
+exported_concepts:
+  - <Task>
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+  tree:
+    definitions:
+    - markdown: "- <Task> is a unit of work."
+findings: []
+```
+
+# export-undefined
+:ReadProject: given `main.plain` fails with `undefined-concept-exported`, its `concept` being `<Board>`.
+
+`main.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Board>"
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: undefined-concept-exported
+  fields:
+    concept: "<Board>"
+  about:
+    file: main.plain
+```
+
+# export-predefined
+:ReadProject: given `main.plain` fails with `predefined-concept-exported` alone, its `concept` being `:Implementation:`.
+
+`main.plain`:
+
+```plain
+---
+exported_concepts:
+  - ":Implementation:"
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: predefined-concept-exported
+  fields:
+    concept: ":Implementation:"
+  about:
+    file: main.plain
+```
+
+# entry-checked-no-further
+:ReadProject: given `main.plain` fails with `concept-list-item-not-one-concept` alone, although no definition defines `<Board>`.
+
+`main.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Board> the board"
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: concept-list-item-not-one-concept
+  fields:
+    directive: exported_concepts
+    entry: "- <Board> the board"
+  about:
+    file: main.plain
+```
+
+# imported-and-own-exports
+:ReadProject: given `main.plain` fails with `undefined-concept-exported` for the entry of `glossary`, in `glossary.plain`, and for its own entry, in `main.plain`.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - glossary
+exported_concepts:
+  - "<Plan>"
+---
+***definitions***
+
+- <Task> is a unit of work.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`glossary.plain`:
+
+```plain
+---
+exported_concepts:
+  - "<Board>"
+---
+***implementation reqs***
+
+- :Implementation: follows the glossary rule.
+```
+
+findings:
+
+```yaml
+- name: undefined-concept-exported
+  fields:
+    concept: "<Board>"
+  about:
+    file: glossary.plain
+- name: undefined-concept-exported
+  fields:
+    concept: "<Plan>"
+  about:
+    file: main.plain
+```
+
+***acceptance tests***
+
+# unmerged-import-hides-export
+:ReadProject: given `main.plain`, which imports `glossary` that no file holds and exports `<Task>` that no definition defines and `:Implementation:`, fails with `module-not-found`, its `module` being `glossary`, and with `predefined-concept-exported`, and with nothing else.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - glossary
+exported_concepts:
+  - "<Task>"
+  - ":Implementation:"
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: module-not-found
+  fields:
+    module: glossary
+  about:
+    file: main.plain
+- name: predefined-concept-exported
+  fields:
+    concept: ":Implementation:"
+  about:
+    file: main.plain
+```

@@ -1,0 +1,95 @@
+---
+module: module-items
+func_id: link-form
+---
+
+***conformance tests***
+
+# reference-style-only-fails
+A reference-style link fails and is still recorded on `entry-point`, and so is one in an item whose label holds an escaped bracket and whose definition sits in the body, while links with a title, angle brackets, an escape in the text, of a bracket too, or in the target, an entity reference and spaces around the target pass, each recorded with its text and target as CommonMark reads them and replaced by its text, and a target in angle brackets that is not in clean form fails only for that.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- See [notes](notes.md "Notes") and [plans](<plans.md>).
+- See [notes\_v2](notes-v2.md), [old\]v2](old.md), [mine](my\_notes.md), [a &amp; b](a.md) and [n]( n.md ).
+- See [guide](<./guide.md>).
+- See [draft][d\]].
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point, see [ref][r].
+
+[r]: ref.md
+[d\]]: draft.md
+```
+
+findings:
+
+```yaml
+- name: link-target-path-not-simplified
+  fields:
+    target: ./guide.md
+    clean: guide.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 4
+- name: link-in-unsupported-form
+  fields:
+    text: draft
+    target: draft.md
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 5
+- name: link-in-unsupported-form
+  fields:
+    text: ref
+    target: ref.md
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+```
+
+tree:
+
+```yaml
+implementation reqs:
+- markdown: "- :Implementation: is built from this module alone."
+- markdown: "- See `[resource]notes` and `[resource]plans`."
+  linked_resources:
+  - text: notes
+    target: notes.md
+  - text: plans
+    target: plans.md
+- markdown: "- See `[resource]notes_v2`, `[resource]old]v2`, `[resource]mine`, `[resource]a & b` and `[resource]n`."
+  linked_resources:
+  - text: notes_v2
+    target: notes-v2.md
+  - text: old]v2
+    target: old.md
+  - text: mine
+    target: my_notes.md
+  - text: a & b
+    target: a.md
+  - text: n
+    target: n.md
+- markdown: "- See `[resource]guide`."
+- markdown: "- See `[resource]draft`."
+  linked_resources:
+  - text: draft
+    target: draft.md
+functional specs:
+- id: entry-point
+  linked_resources:
+  - text: ref
+    target: ref.md
+```
+
+***acceptance tests***

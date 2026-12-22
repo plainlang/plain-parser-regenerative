@@ -1,0 +1,86 @@
+---
+module: test-file
+func_id: test-file-preamble
+---
+
+***conformance tests***
+
+# comment-ahead-of-first-section
+A comment line ahead of the first section line is read by no check.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+> Scenarios of the entry point.
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+conformance tests:
+
+```yaml
+- id: runs
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# scenario-before-first-section
+A heading ahead of the first section line fails only for where it stands, though its id is invalid, and the text line under it does not fail.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+# Runs
+It runs.
+
+***conformance tests***
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: scenario-before-first-section
+  fields:
+    scenario_id: Runs
+  about:
+    file: tests/main/entry-point.plain
+```
+
+# text-before-first-section
+The first text line ahead of the first section line fails, and the line after it does not.
+
+`tests/main/entry-point.plain`: the frontmatter of the well-formed test file, then:
+
+```plain
+
+Scenarios of the entry point.
+They run.
+
+***conformance tests***
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: content-before-first-test-file-section
+  fields:
+    raw: Scenarios of the entry point.
+  about:
+    file: tests/main/entry-point.plain
+```
+
+***acceptance tests***

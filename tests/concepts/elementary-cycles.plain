@@ -1,0 +1,45 @@
+---
+module: concepts
+func_id: elementary-cycles
+---
+
+***conformance tests***
+
+# cycles-ordered-from-earliest-concept
+:ReadProject: given `main.plain` fails with `circular-definitions`, its `count` being 2 and its `cycles` the cycle through `<Board>`, `<Lane>` and `<Task>`, then that through `<Card>` and `<Task>`.
+
+`main.plain`:
+
+```plain
+***definitions***
+
+- <Board> holds a <Lane>.
+
+- <Lane>, <Card> hold a <Task>.
+
+- <Task> sits on a <Card> on a <Board>.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: circular-definitions
+  fields:
+    count: 2
+    cycles:
+    - "<Board> -> <Lane> -> <Task> -> <Board>"
+    - "<Card> -> <Task> -> <Card>"
+  about:
+    file: main.plain
+```
+
+***acceptance tests***

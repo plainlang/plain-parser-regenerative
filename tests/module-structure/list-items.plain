@@ -1,0 +1,478 @@
+---
+module: module-structure
+func_id: list-items
+---
+
+***conformance tests***
+
+# items-of-one-list
+The items of one list are the section's items, in order, a body of two lines and two paragraphs is the functionality's text, and the tree and each of its entries hold these parts and no others: a tree or an entry with any other part fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+- :Implementation: has no dependencies.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+It starts the program.
+
+:Implementation: exits when done.
+```
+
+tree:
+
+```yaml
+implementation reqs:
+- markdown: "- :Implementation: is built from this module alone."
+- markdown: "- :Implementation: has no dependencies."
+functional specs:
+- id: entry-point
+  markdown: ":Implementation: has an entry point.\nIt starts the program.\n\n:Implementation: exits when done."
+  linked_resources: []
+  conformance_tests: []
+  acceptance_tests: []
+```
+
+findings:
+
+```yaml
+[]
+```
+
+# item-code-variables
+{% raw %}
+An item and a functionality record each code variable they hold, eleven in the item, with its placeholder written `{{ <name> }}`, and each code-variable entry of the tree holds these parts and no others: an entry with any other part fails.
+
+`main.plain`:
+
+```plain
+{% assign a = "1" %}{% assign b = "2" %}{% assign c = "3" %}{% assign d = "4" %}{% assign e = "5" %}{% assign f = "6" %}{% assign g = "7" %}{% assign h = "8" %}{% assign i = "9" %}{% assign j = "10" %}{% assign k = "11" %}
+***implementation reqs***
+
+- :Implementation: reads {{ a | code_variable }}, {{ b | code_variable }}, {{ c | code_variable }}, {{ d | code_variable }}, {{ e | code_variable }}, {{ f | code_variable }}, {{ g | code_variable }}, {{ h | code_variable }}, {{ i | code_variable }}, {{ j | code_variable }}, {{ k | code_variable }}.
+
+***functional specs***
+
+# entry-point
+:Implementation: runs {{ a | code_variable }}.
+```
+
+tree:
+
+```yaml
+implementation reqs:
+- markdown: "- :Implementation: reads {{ a }}, {{ b }}, {{ c }}, {{ d }}, {{ e }}, {{ f }}, {{ g }}, {{ h }}, {{ i }}, {{ j }}, {{ k }}."
+  code_variables:
+  - name: a
+    value: "1"
+  - name: b
+    value: "2"
+  - name: c
+    value: "3"
+  - name: d
+    value: "4"
+  - name: e
+    value: "5"
+  - name: f
+    value: "6"
+  - name: g
+    value: "7"
+  - name: h
+    value: "8"
+  - name: i
+    value: "9"
+  - name: j
+    value: "10"
+  - name: k
+    value: "11"
+functional specs:
+- id: entry-point
+  markdown: ":Implementation: runs {{ a }}."
+  linked_resources: []
+  code_variables:
+  - name: a
+    value: "1"
+  conformance_tests: []
+  acceptance_tests: []
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# html-block-in-section
+An HTML block in a list section fails, its `raw` being its lines as written, and a paragraph holding an inline HTML tag fails with the tag in its `raw`.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+<div>
+*Notes.*
+</div>
+
+Stray <b>x</b> text.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: block-outside-functional-specs
+  fields:
+    raw: "<div>\n*Notes.*\n</div>"
+  about:
+    file: main.plain
+    section: implementation reqs
+- name: text-outside-functional-specs
+  fields:
+    raw: "Stray <b>x</b> text."
+  about:
+    file: main.plain
+    section: implementation reqs
+```
+
+# paragraph-before-section
+{% raw %}
+A paragraph before the first section fails, its `raw` holding the value `x` of its code variable, and its finding holds these parts and no others: a finding with any other part fails.
+
+`main.plain`:
+
+```plain
+{% assign c = "x" %}
+Stray {{ c | code_variable }} text.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: text-outside-functional-specs
+  fields:
+    raw: Stray x text.
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# list-before-section
+A list before the first section fails, its `raw` the text of its first item with the nested item, and its empty nested item fails too, naming no section.
+
+`main.plain`:
+
+```plain
+- Stray item.
+  - Nested.
+  -
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: list-before-first-section
+  fields:
+    raw: Stray item.Nested.
+  about:
+    file: main.plain
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+```
+
+# fence-in-section
+A fenced code block in a list section fails.
+
+`main.plain`:
+
+~~~plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+```
+code
+```
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+~~~
+
+findings:
+
+```yaml
+- name: block-outside-functional-specs
+  fields:
+    raw: code
+  about:
+    file: main.plain
+    section: implementation reqs
+```
+
+# thematic-break-in-section
+A thematic break in a list section fails, its `raw` empty.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+[notes]: notes.md
+
+---
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: block-outside-functional-specs
+  fields:
+    raw: ""
+  about:
+    file: main.plain
+    section: implementation reqs
+```
+
+# underscore-marker-not-a-section
+Only `***<name>***` is a :SectionMarker:, so `___implementation reqs___` is a paragraph.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+___implementation reqs___
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: text-outside-functional-specs
+  fields:
+    raw: implementation reqs
+  about:
+    file: main.plain
+    section: implementation reqs
+```
+
+# unclosed-frontmatter-is-body
+A :Frontmatter: that no delimiter line closes is no :Frontmatter:, so its lines are a thematic break and a paragraph before the first section.
+
+`main.plain`:
+
+```plain
+---
+description: The source module.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: block-outside-functional-specs
+  fields:
+    raw: ""
+  about:
+    file: main.plain
+- name: text-outside-functional-specs
+  fields:
+    raw: "description: The source module."
+  about:
+    file: main.plain
+```
+
+# each-faulty-item-reported
+An item opening with a comment and holding a nested item, an empty item and a nested item opening with a comment each fail, their items counted across the section's two lists, a block quote holding an empty item does not fail, and an item opening with a comment in `test reqs` is that section's item 2.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+- > A note.
+  - More.
+
+> -
+
+* :Implementation: keeps no state.
+*
+* :Implementation: logs nothing.
+  - > A nested note.
+
+***test reqs***
+
+- :Implementation: is tested.
+- > A test note.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 2
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 4
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: implementation reqs
+    item: 5
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+    section: test reqs
+    item: 2
+```
+
+# misspelled-markers-only
+After a marker that names no section nothing fails for where it sits, up to the next marker, which still fails.
+
+`main.plain`:
+
+```plain
+***implementation req***
+
+- :Implementation: is built from this module alone.
+
+***functional spec***
+
+Stray text.
+```
+
+findings:
+
+```yaml
+- name: unknown-section
+  fields:
+    heading: implementation req
+  about:
+    file: main.plain
+- name: unknown-section
+  fields:
+    heading: functional spec
+  about:
+    file: main.plain
+```
+
+# misspelled-functional-specs-marker
+After a misspelled `functional specs` marker, a faulty item still fails and names no section, and a stray paragraph after the next marker fails.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional spec***
+
+# entry-point
+:Implementation: has an entry point.
+
+# second-step
+:Implementation: does a second step.
+  - > A note.
+
+***test reqs***
+
+- :Implementation: is tested.
+
+Stray text.
+```
+
+findings:
+
+```yaml
+- name: unknown-section
+  fields:
+    heading: functional spec
+  about:
+    file: main.plain
+    section: implementation reqs
+- name: list-item-empty-or-starts-with-comment
+  fields: {}
+  about:
+    file: main.plain
+- name: text-outside-functional-specs
+  fields:
+    raw: Stray text.
+  about:
+    file: main.plain
+    section: test reqs
+```
+
+***acceptance tests***

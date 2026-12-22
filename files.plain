@@ -1,0 +1,26 @@
+---
+description: How a project read finds its entry module, and the modules and test plain files it reads whose bytes are not UTF-8.
+requires:
+  - tree-questions
+import:
+  - plain-terms
+  - stack-common
+---
+
+***test reqs***
+
+- :ConformanceTests: of this module call :ReadProject: alone.
+
+***functional specs***
+
+# module-lookup
+:ReadProject: reads its entry module from the first `<name>.plain` in :TemplateDirs: order, `<name>` being the :ModuleName: of the path it is given.
+  - A path whose file name does not end in `.plain`, or is `.plain` alone, fails with `file-extension-not-plain` of :FileErrors:, and no file is looked up.
+  - Its `suffix` is the file name's extension, such as `.txt`, and is empty for a name with none, such as `main` or `.plain`.
+  - A :ModuleName: that no directory of :TemplateDirs: holds fails with `module-not-found` of :FileErrors:, its `module` being the :ModuleName:.
+  - It reads that file as :ReadModule: does, given its path, its text and :TemplateDirs:.
+  - A project whose entry module fails either way has no `modules`.
+
+# file-decoding
+A module or a test plain file that :ReadProject: reads whose bytes are not UTF-8 fails with `file-not-utf8` of :FileErrors:, and nothing else of that file is checked.
+  - A project whose entry module fails so has no `modules`.

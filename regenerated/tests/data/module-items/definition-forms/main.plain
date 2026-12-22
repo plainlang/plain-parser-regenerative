@@ -1,0 +1,17 @@
+***definitions***
+
+- :A:, :B: are things.
+
+- Two names :a b: and :c:.
+
+- :X: one.
+  - :y z: nested.
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.

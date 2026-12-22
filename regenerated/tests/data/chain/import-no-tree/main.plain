@@ -1,0 +1,8 @@
+---
+import:
+  - bad
+---
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.

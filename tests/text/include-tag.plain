@@ -1,0 +1,778 @@
+---
+module: text
+func_id: include-tag
+---
+
+***conformance tests***
+
+# include-renders-template
+{% raw %}
+An `include` records the template it loads, as written.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+{% include "reqs.plain" %}
+```
+
+`reqs.plain`:
+
+```plain
+- :Implementation: is tested.
+- :Implementation: is fast.
+```
+
+included templates:
+
+```yaml
+reqs.plain: |
+  - :Implementation: is tested.
+  - :Implementation: is fast.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-trailing-whitespace-dropped
+{% raw %}
+The template's final line break and empty line are dropped, and the three spaces that end `rest` stay before the `.`.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+It is built from {% include "words.plain", rest: "alone   " %}.
+```
+
+`words.plain`:
+
+```plain
+this module {{ rest }}
+
+```
+
+text: the well-formed module, then:
+
+```plain
+It is built from this module alone   .
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-after-list-marker
+{% raw %}
+The tag's line starts with two spaces, and the `- ` before the tag adds none.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+- It does
+  - {% include "steps.plain" %}
+```
+
+`steps.plain`:
+
+```plain
+first
+second
+third
+```
+
+text: the well-formed module, then:
+
+```plain
+
+- It does
+  - first
+  second
+  third
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-keeps-backslash-n
+{% raw %}
+A backslash and the letter `n` in a template stay two characters.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+  {% include "quote.plain" %}
+```
+
+`quote.plain`:
+
+```plain
+Write "a\nb".
+Done.
+```
+
+text: the well-formed module, then:
+
+```plain
+
+  Write "a\nb".
+  Done.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-value-lines-indented
+{% raw %}
+The lines a value brings in are lines of the rendered template.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+- It prints
+  {% include "value.plain", text: "two lines
+
+of text" %}
+```
+
+`value.plain`:
+
+```plain
+{{ text }}
+```
+
+text: the well-formed module, then:
+
+```plain
+
+- It prints
+  two lines
+
+  of text
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-nested-indented
+{% raw %}
+The lines of `inner.plain` are indented by the two spaces that start the tag in `outer.plain` and by the two that start the tag in `main.plain`.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+  {% include "outer.plain" %}
+```
+
+`outer.plain`:
+
+```plain
+It lists:
+  {% include "inner.plain" %}
+```
+
+`inner.plain`:
+
+```plain
+one
+two
+```
+
+text: the well-formed module, then:
+
+```plain
+
+  It lists:
+    one
+    two
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-optional-argument-left-out
+{% raw %}
+A tag that gives no `title` leaves it undefined, and false as a condition.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% include "title.plain" %}
+```
+
+`title.plain`:
+
+```plain
+{% if title %}Title: {{ title }}{% else %}untitled{% endif %}
+```
+
+text: the well-formed module, then:
+
+```plain
+
+untitled
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-sees-module-variables
+{% raw %}
+A template sees the including module's variables.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% assign product = "Board" %}
+{% include "name.plain" %}
+```
+
+`name.plain`:
+
+```plain
+It names {{ product }}.
+```
+
+text: the well-formed module, then:
+
+```plain
+
+
+It names Board.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-argument-hides-variable
+{% raw %}
+An argument is visible only inside the template.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% assign product = "Board" %}
+{% include "name.plain", product: "Card" %}
+It is {{ product }}.
+```
+
+`name.plain`:
+
+```plain
+It names {{ product }}.
+```
+
+text: the well-formed module, then:
+
+```plain
+
+
+It names Card.
+It is Board.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-assign-stays-visible
+{% raw %}
+A variable a template assigns stays visible after the tag.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% include "set.plain" %}
+It is {{ size }}.
+```
+
+`set.plain`:
+
+```plain
+{% assign size = "large" %}
+```
+
+text: the well-formed module, then:
+
+```plain
+
+
+It is large.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-from-template-dir
+{% raw %}
+A template only `templates` holds is found there.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+{% include "reqs.plain" %}
+```
+
+`templates/reqs.plain`:
+
+```plain
+- :Implementation: is tested.
+- :Implementation: is fast.
+```
+
+text: the well-formed module, then:
+
+```plain
+- :Implementation: is tested.
+- :Implementation: is fast.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-module-directory-first
+{% raw %}
+The `reqs.plain` beside `main.plain` is found before the one in `templates`.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+{% include "reqs.plain" %}
+```
+
+`reqs.plain`:
+
+```plain
+- :Implementation: is tested.
+- :Implementation: is fast.
+```
+
+`templates/reqs.plain`:
+
+```plain
+- :Implementation: is read from the template directory.
+```
+
+text: the well-formed module, then:
+
+```plain
+- :Implementation: is tested.
+- :Implementation: is fast.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-on-comment-line
+{% raw %}
+A tag on a line starting with `>` stays as written, the variable before it rendered, although no file `missing.plain` exists.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% assign product = "Board" %}
+> It names {{ product }}. {% include "missing.plain" %}
+```
+
+text: the well-formed module, then:
+
+```plain
+
+
+> It names Board. {% include "missing.plain" %}
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# include-on-indented-comment-line
+{% raw %}
+A tag on a line whose first non-blank character is `>` stays as written, in the module and in a template, although no file `missing.plain` exists.
+
+`main.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+  >{%include "missing.plain"%}
+  {% include "note.plain" %}
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`note.plain`:
+
+```plain
+> A note. {% include "missing.plain" %}
+```
+
+text:
+
+```plain
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+  >{%include "missing.plain"%}
+  > A note. {% include "missing.plain" %}
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+findings:
+
+```yaml
+[]
+```
+{% endraw %}
+
+# missing-template
+{% raw %}
+The second of two tags fails when no file `missing.plain` exists.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% include "step.plain" %}
+{% include "missing.plain" %}
+```
+
+`step.plain`:
+
+```plain
+It steps.
+```
+
+findings:
+
+```yaml
+- name: included-template-not-found
+  fields:
+    template: missing.plain
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# include-gt-mid-line
+{% raw %}
+A tag after a `>` that is not the line's first non-blank character loads its template.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+It holds a > b {% include "missing.plain" %}
+```
+
+findings:
+
+```yaml
+- name: included-template-not-found
+  fields:
+    template: missing.plain
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# template-syntax-error
+{% raw %}
+A Liquid syntax error in a template fails.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% include "broken.plain" %}
+```
+
+`broken.plain`:
+
+```plain
+It is {% if %} broken.
+```
+
+findings:
+
+```yaml
+- name: invalid-liquid
+  fields:
+    template: the directory of `main.plain`, joined with `broken.plain`
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# template-unknown-filter
+{% raw %}
+A filter that does not exist in a template fails.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% include "broken.plain" %}
+```
+
+`broken.plain`:
+
+```plain
+It is {{ "x" | nosuch }}.
+```
+
+findings:
+
+```yaml
+- name: invalid-liquid
+  fields:
+    template: the directory of `main.plain`, joined with `broken.plain`
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# template-dir-syntax-error
+{% raw %}
+A Liquid syntax error in a template of `templates` fails.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% include "broken.plain" %}
+```
+
+`templates/broken.plain`:
+
+```plain
+It is fine.
+It is {% if %} broken.
+```
+
+findings:
+
+```yaml
+- name: invalid-liquid
+  fields:
+    template: the directory of `main.plain`, joined with `templates/broken.plain`
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# template-not-utf8
+{% raw %}
+A template whose bytes are not UTF-8 fails.
+- `notes.plain` holds the bytes of `caf`, then the byte `0xE9`, then a line break.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% include "notes.plain" %}
+```
+
+findings:
+
+```yaml
+- name: template-not-utf8
+  fields:
+    template: the directory of `main.plain`, joined with `notes.plain`
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# undefined-variable-in-template
+{% raw %}
+A variable that nothing defines, output alone in a template, fails.
+
+`main.plain`: the well-formed module, then:
+
+```plain
+
+{% include "title.liquid" %}
+```
+
+`title.liquid`:
+
+```plain
+{{ name }}
+```
+
+findings:
+
+```yaml
+- name: undefined-liquid-variable
+  fields:
+    template: the directory of `main.plain`, joined with `title.liquid`
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+***acceptance tests***
+
+# undefined-before-template-syntax-error
+{% raw %}
+The render reaches the undefined `name` on line 1 before the tag, so only the undefined variable is reported.
+
+`main.plain`:
+
+```plain
+{{ name }}
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+{% include "broken.plain" %}
+```
+
+`broken.plain`:
+
+```plain
+It is {% if %} broken.
+```
+
+findings:
+
+```yaml
+- name: undefined-liquid-variable
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# undefined-before-missing-template
+{% raw %}
+The render reaches the undefined `name` on line 1 before the tag, so only the undefined variable is reported, when no file `missing.plain` exists.
+
+`main.plain`:
+
+```plain
+{{ name }}
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+
+{% include "missing.plain" %}
+```
+
+findings:
+
+```yaml
+- name: undefined-liquid-variable
+  fields:
+    template: main
+  about:
+    file: main.plain
+```
+{% endraw %}
+
+# missing-template-before-undefined
+{% raw %}
+The render reaches the tag on line 1 before the undefined `name`, so only the missing template is reported, when no file `missing.plain` exists.
+
+`main.plain`:
+
+```plain
+{% include "missing.plain" %}
+
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point. It is named {{ name }}.
+```
+
+findings:
+
+```yaml
+- name: included-template-not-found
+  fields:
+    template: missing.plain
+  about:
+    file: main.plain
+```
+{% endraw %}

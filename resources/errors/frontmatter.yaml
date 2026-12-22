@@ -1,0 +1,44 @@
+# Errors of the frontmatter of a module or a test plain file.
+
+frontmatter-not-yaml:
+  message: "Plain syntax error: Invalid frontmatter: {yaml_error}"
+  fields:
+    yaml_error: {type: text, from: library}
+
+frontmatter-not-mapping:
+  message: "Plain syntax error: Invalid frontmatter: expected a mapping of keys to values."
+  fields: {}
+
+frontmatter-value-not-list:
+  message: "Syntax error: Invalid {directive} metadata. Expected a list."
+  fields:
+    directive: {type: text, enum: [exported_concepts, required_concepts, import, requires]}
+
+import-or-requires-item-not-module-name:
+  message: "Plain syntax error: Invalid {directive} metadata. Each entry must be a module name."
+  fields:
+    directive: {type: text, enum: [import, requires]}
+
+concept-list-item-not-text-or-mapping:
+  message: "Plain syntax error: Invalid {directive} metadata. Expected a dictionary or a string."
+  fields:
+    directive: {type: text, enum: [exported_concepts, required_concepts]}
+
+test-file-frontmatter-not-yaml:
+  message: "Plain syntax error: File '{file}' under a tests folder has invalid frontmatter: {yaml_error}"
+  fields:
+    yaml_error: {type: text, from: library}
+
+test-file-without-module-and-func-id:
+  message: "Plain syntax error: File '{file}' is under a tests folder but is not a test plain file: its frontmatter needs the keys `module:` and `func_id:`."
+  fields: {}
+
+test-file-empty-frontmatter-key:
+  message: "Plain syntax error: Test plain file '{file}': the frontmatter key `{key}:` must be a non-empty string."
+  fields:
+    key: {type: text, enum: [module, func_id]}
+
+test-file-unknown-frontmatter-key:
+  message: "Plain syntax error: Test plain file '{file}' has the frontmatter key `{key}:`; only `module:` and `func_id:` are allowed."
+  fields:
+    key: {type: text}

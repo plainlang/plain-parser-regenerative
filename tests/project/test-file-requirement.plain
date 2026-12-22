@@ -1,0 +1,225 @@
+---
+module: project
+func_id: test-file-requirement
+---
+
+***conformance tests***
+
+# empty-file-satisfies
+:ReadProject: given `main.plain`, with every functionality needing a test plain file, lists `tests/main/entry-point.plain`, which holds no scenario, and has no finding.
+- `main.plain` is the well-formed module.
+- :TestsFolders: are `tests`.
+- Every functionality needs a test plain file.
+
+`tests/main/entry-point.plain`:
+
+```plain
+---
+module: main
+func_id: entry-point
+---
+
+***conformance tests***
+
+***acceptance tests***
+```
+
+result:
+
+```yaml
+modules:
+- name: main
+test files:
+- name: tests/main/entry-point.plain
+  module: main
+  func_id: entry-point
+resources: {}
+findings: []
+```
+
+# every-missing-file
+:ReadProject: given `main.plain`, with every functionality needing a test plain file, fails with `functionality-without-test-file` for `base-step` of `base` and for `entry-point` of `main`, whose only test file has a `func_id` that cannot be read, and not for `base-check` of `base`, whose test file lacks its acceptance section, besides the faults of both files and the two links of the text `notes`.
+- :TestsFolders: are `tests`.
+- Every functionality needs a test plain file.
+
+`main.plain`:
+
+```plain
+---
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone, see [notes](a.md) and [notes](b.md).
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`base.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the base rule.
+
+***functional specs***
+
+# base-step
+:Implementation: does the base step.
+
+# base-check
+:Implementation: checks the base step.
+```
+
+`a.md`:
+
+```markdown
+A.
+```
+
+`b.md`:
+
+```markdown
+B.
+```
+
+`tests/t.plain`:
+
+```plain
+---
+module: main
+func_id: [entry-point]
+---
+
+***conformance tests***
+
+# runs
+It runs.
+
+***acceptance tests***
+```
+
+`tests/base/base-check.plain`:
+
+```plain
+---
+module: base
+func_id: base-check
+---
+
+***conformance tests***
+
+# checks
+It checks.
+```
+
+findings:
+
+```yaml
+- name: functionality-without-test-file
+  fields: {}
+  about:
+    file: base.plain
+    section: functional specs
+    func_id: base-step
+- name: functionality-without-test-file
+  fields: {}
+  about:
+    file: main.plain
+    section: functional specs
+    func_id: entry-point
+- name: test-file-empty-frontmatter-key
+  fields:
+    key: func_id
+  about:
+    file: tests/t.plain
+- name: missing-test-file-section
+  fields:
+    heading: acceptance tests
+  about:
+    file: tests/base/base-check.plain
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: a.md
+  about:
+    file: main.plain
+- name: same-link-text-for-two-files
+  fields:
+    text: notes
+    target: b.md
+  about:
+    file: main.plain
+```
+
+***acceptance tests***
+
+# walk-fault-hides-test-files
+:ReadProject: given `main.plain`, which requires the missing `base` and imports `common`, with every functionality needing a test plain file, fails with `module-not-found` and with `link-target-not-found` for the missing `notes.md` that `common` links, although `tests/t.plain` binds to `nope`, a functionality `main` lacks, and its scenario `runs` links the missing `gone.md`.
+- :TestsFolders: are `tests`.
+- Every functionality needs a test plain file.
+
+`main.plain`:
+
+```plain
+---
+import:
+  - common
+requires:
+  - base
+---
+***implementation reqs***
+
+- :Implementation: is built from this module alone.
+
+***functional specs***
+
+# entry-point
+:Implementation: has an entry point.
+```
+
+`common.plain`:
+
+```plain
+***implementation reqs***
+
+- :Implementation: follows the common rule, see [notes](notes.md).
+```
+
+`tests/t.plain`:
+
+```plain
+---
+module: main
+func_id: nope
+---
+
+***conformance tests***
+
+# runs
+It reads [the notes](gone.md).
+
+***acceptance tests***
+```
+
+findings:
+
+```yaml
+- name: module-not-found
+  fields:
+    module: base
+  about:
+    file: main.plain
+- name: link-target-not-found
+  fields:
+    target: notes.md
+    directories: "the directories of :TemplateDirs:"
+  about:
+    file: common.plain
+    section: implementation reqs
+    item: 1
+```

@@ -1,0 +1,103 @@
+---
+description: The sections, list items and item text plain recognises in a rendered module, and the tree they form.
+requires:
+  - text
+import:
+  - plain-terms
+  - module-structure-stack
+exported_concepts: [":ModuleStructureErrors:"]
+---
+
+***definitions***
+
+- :ModuleStructureErrors: are the entries of [module-structure.yaml](resources/errors/module-structure.yaml), each an :ErrorEntry:, about the structure of a module, its sections, headings, lists and functionalities.
+
+- :SectionMarker: is a paragraph whose whole text is `***<name>***`.
+
+***functional specs***
+
+# section-tree
+A module whose only line is the :SectionMarker: `***implementation reqs***` has as its `tree` a :SectionTree: holding an empty `implementation reqs` list.
+  - A module with no :RenderedText:, or with a :Finding: of :ModuleStructureErrors:, has no `tree`. Any other :Finding: leaves the `tree`.
+
+# item-text
+The :ItemText: of a :SpecItem: or of the body of a :Functionality: is its blocks written as markdown, each character as written or as the stack's markdown library writes it back, apart from its code variables.
+  - The text of a :SpecItem: starts with a list marker and holds its nested items.
+  - The blocks of every comment, a block quote, are left out.
+  - The text neither starts nor ends with a line break.
+
+# well-formed-module
+A :WellFormedModule: has as its `tree` a :SectionTree: with its one `implementation reqs` :SpecItem: and its one :Functionality: `entry-point`.
+
+# section-markers
+A :SectionMarker: opens the section it names, and a section with no items is in the :SectionTree: as an empty list.
+  - A marker naming no :SectionName: fails with `unknown-section`, its `heading` being the text between the asterisks.
+  - An escaped asterisk is text, so `***implementation\*reqs***` names `implementation*reqs` and fails with `unknown-section`.
+  - A paragraph holding a code span or any other inline construct but an inline HTML tag between the asterisks is no marker, and outside `functional specs` it fails with `text-outside-functional-specs`.
+  - The finding of a marker names the section open before it, or none.
+
+# list-items
+Each item of a top-level list in a list section is one :SpecItem: of that section, in module order.
+  - A list where no section is open fails with `list-before-first-section`, and each faulty item in it fails too.
+  - A paragraph outside `functional specs` that is not a :SectionMarker: fails with `text-outside-functional-specs`.
+  - An inline HTML tag is read as any other text.
+  - Any other block outside `functional specs` but a `#` heading or a block quote, such as a code block, an HTML block, an underlined heading, a thematic break or a table, fails with `block-outside-functional-specs`.
+  - A link reference definition does not fail for where it sits.
+  - A block quote does not fail for where it sits, and no list item inside it is checked.
+  - Each of these errors has the block's text as its `raw`.
+  - The text of a code block or an HTML block is its text without its final line break, of a list the text of the text nodes of its first item, nested items included, and a thematic break has none; the text of any other block but a table is the text of its text nodes.
+  - A list item that holds no block, or whose first block is a block quote, such as `- > A note.`, fails with `list-item-empty-or-starts-with-comment`, at any depth and in any section.
+  - Each such item fails on its own.
+  - After a marker that names no section, up to the next marker, no block fails for where it sits; a list item there still fails as in any section, and its finding names no section.
+
+# directive-shapes
+The `exported_concepts` and `required_concepts` values of a :Frontmatter: are lists of texts and mappings, and its `import` and `requires` values are lists of texts that are not empty.
+  - A value that is a text counts as a list holding that text, and a key whose value is an empty text or an empty list counts as absent.
+  - A value that is neither a text nor a list fails with `frontmatter-value-not-list` of :FrontmatterErrors:, its `directive` being its key.
+  - An `exported_concepts` or `required_concepts` entry that is neither a text nor a mapping fails with `concept-list-item-not-text-or-mapping`, its `directive` being its key.
+  - An `import` or `requires` entry that is empty or is not a text, such as a list, fails with `import-or-requires-item-not-module-name`, its `directive` being its key.
+  - Each faulty key fails once, however many of its entries are faulty.
+  - A module with a shape fault is still rendered, and its Liquid faults are reported too.
+
+# section-order
+A module holds each :SectionName: at most once, `definitions` only as its first section and the others in any order.
+  - A :SectionMarker: of a section the module already opened fails with `duplicate-section`, its `heading` being the section's name.
+  - A `definitions` marker that is not the module's first marker fails with `definitions-section-not-first`.
+  - A second `definitions` marker fails with `duplicate-section` alone.
+
+# functionalities
+The :Functionality: entries of `functional specs` are listed in module order, one for each level-1 `#` heading holding a func-id, each with a body of at least one block.
+  - A top-level `#` heading outside `functional specs` fails with `heading-outside-functional-specs`, but not after a marker that names no section, up to the next marker.
+  - In `functional specs`, a `#` heading of level 2 or more fails with `heading-not-level-one`, its `level` being the level, and a level-1 heading whose text is not a func-id fails with `invalid-func-id`.
+  - A heading holding a func-id that an earlier heading of the module holds fails with `duplicate-func-id`, its `func_id` being the func-id, and still opens a :Functionality:.
+  - A :Functionality: whose body holds no block, comments aside, fails with `functionality-without-body`, its `func_id` being its func-id.
+  - `heading-outside-functional-specs`, `heading-not-level-one`, `invalid-func-id` and `underlined-heading` have the heading's text as their `raw`.
+  - A heading with several of these faults fails with only the first in the order `heading-outside-functional-specs`, `heading-not-level-one`, `invalid-func-id`, `duplicate-func-id`.
+  - When a heading of level 2 or more follows a :Functionality: with no block between, only `heading-not-level-one` is reported.
+  - The headings are read from the :RenderedText:, so a heading that Liquid writes opens a :Functionality: too.
+  - A setext heading opens no :Functionality:, even when its text is a func-id.
+  - At the top level of `functional specs`, after its first `#` heading, a setext heading fails with `underlined-heading`.
+  - A setext heading inside a list item fails with `underlined-heading`, in any section and at any depth.
+  - A line inside an HTML block of any kind, an HTML comment included, outside list items and block quotes, that, read alone as CommonMark, is a level-1 `#` heading or a :SectionMarker: fails with `line-inside-html-block`, once for the first such line of the block, and its finding is placed as the block is.
+  - Fence lines inside an HTML block are part of it, so a heading line between them fails too, and a line of a code block outside an HTML block never fails this way.
+
+# old-syntax-rejection
+Each block of `functional specs` before its first `#` heading of any level, comments aside, fails with `content-before-first-functionality`, its `raw` being the block's text.
+  - A `functional specs` section holding no `#` heading fails with `functional-specs-without-functionality`.
+
+# test-section-guard
+A line of the :RenderedText: that reads `***conformance tests***` or `***acceptance tests***`, spaces and tabs around it aside, fails with `test-section-in-module`, its `heading` being the section's name.
+  - Such a line fails inside a code block too, and a line that Liquid writes counts.
+  - The marker written inside other text on a line is not a test section.
+  - Each such line fails on its own.
+  - A module that fails with `test-section-in-module` gives no other finding of :ModuleStructureErrors:.
+
+# comments
+A comment is a CommonMark block quote, at the top level of a section, in a list item or in a body, and its lines are no part of any :SpecItem: or :Functionality: and are read by no check.
+  - A heading, a bullet item with text, an ordered item numbered 1, a fenced code block, an HTML block that can interrupt a paragraph, a thematic break or a blank line directly under a comment starts a block of its own, as CommonMark reads it.
+  - A line directly under a comment that CommonMark reads as continuing it without a `>`, a lazy continuation line, fails with `line-joined-to-comment`, once for the first such line of the comment.
+  - The finding of a line joined to a comment is placed as the comment is.
+  - A :SectionMarker: or a line of text counts, so a comment stands under a :SectionMarker: or a blank line separates them.
+  - A line joined to a comment fails with `line-joined-to-comment` alone, also where it would fail on its own, as a :SectionMarker: naming no section does.
+  - The item or body that holds the comment is still checked.
+  - A line starting with `>` inside a fenced or indented code block is code, not a comment.
