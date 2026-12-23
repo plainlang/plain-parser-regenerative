@@ -1,0 +1,17 @@
+---
+module: spec_tree_queries
+func_id: detect-acceptance-tests
+---
+
+***conformance tests***
+
+# tree-with-an-acceptance-scenario
+On the `todo` tree that :ParseProject: returns for :TodoSample: with :AddTaskSample:, `has-acceptance-tests` is true.
+
+# tree-without-scenarios
+On the tree that :ParseModule: returns for :TodoSample:, `has-acceptance-tests` is false.
+
+# only-conformance-scenarios
+The acceptance section of :AddTaskSample: is made empty. On the `todo` tree that :ParseProject: returns, `has-acceptance-tests` is false.
+
+***acceptance tests***

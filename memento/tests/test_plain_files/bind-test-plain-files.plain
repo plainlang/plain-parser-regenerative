@@ -1,0 +1,38 @@
+---
+module: test_plain_files
+func_id: bind-test-plain-files
+---
+
+***conformance tests***
+
+# scenarios-are-added
+:ParseProject: on :TodoSample: with :AddTaskSample: returns one pair, for the module `todo`.
+- The functionality `add-task` has two `conformance_tests`, with the ids `add-first-task` and `add-second-task`, and one `acceptance_tests` entry, with the id `add-without-name`. Each entry has `id`, `text` and `linked_resources`.
+- The functionality `list-tasks` has two empty lists.
+- The list of used files has one entry, with the name `tests/todo/add-task.plain`.
+
+# no-tests-folder
+:ParseProject: on :TodoSample: with an empty list of tests folders returns empty `conformance_tests` and `acceptance_tests` for both functionalities, and an empty list of used files.
+
+# path-does-not-bind
+:AddTaskSample: is saved as `tests/misc/deep/anything.plain`. :ParseProject: on :TodoSample: adds its scenarios to the functionality `add-task`.
+
+# file-of-another-module-is-ignored
+Next to :AddTaskSample:, the file `tests/billing/pay.plain` has the frontmatter keys `module: billing` and `func_id: pay`. :ParseProject: on :TodoSample: succeeds, and the list of used files has one entry.
+
+# two-files-in-path-order
+Next to :AddTaskSample:, the file `tests/todo/more.plain` is :MoreTasksSample:. :ParseProject: on :TodoSample: returns the `conformance_tests` ids `add-first-task`, `add-second-task`, `add-third-task`, in this order.
+
+# two-tests-folders-in-list-order
+With :TodoSample: and :AddTaskSample:, the file `extra/more.plain` is :MoreTasksSample:, and the tests folders are `extra`, then `tests`. In the result of :ParseProject:, the `conformance_tests` ids of `add-task` are `add-third-task`, `add-first-task`, `add-second-task`, in this order.
+
+# tests-folder-that-does-not-exist
+:ParseProject: on :TodoSample: with :AddTaskSample: and the tests folders `missing`, then `tests`, where no folder `missing` exists, returns two `conformance_tests` for `add-task`.
+
+# same-scenario-id-for-two-functionalities
+With :TodoSample: and :AddTaskSample:, the file `tests/todo/list-tasks.plain` names the functionality `list-tasks` of `todo` and has one conformance scenario `add-first-task` with the text `One task is listed.`. :ParseProject: succeeds, and each of the two functionalities has a conformance scenario `add-first-task`.
+
+# file-for-a-base-module
+`app.plain` has `base: [todo]`, with :TodoSample: and :AddTaskSample:. :ParseProject: on `app.plain` returns two pairs. In the pair of `todo`, the functionality `add-task` has two `conformance_tests`.
+
+***acceptance tests***

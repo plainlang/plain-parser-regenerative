@@ -1,0 +1,39 @@
+---
+module: spec_tree_queries
+func_id: get-specifications-for-functionality
+---
+
+> The scenarios are inside a Liquid raw block, so that the Liquid examples stay as written.
+
+{% raw %}
+***conformance tests***
+
+# first-functionality
+On the `todo` tree that :ParseProject: returns for :TodoSample: with :AddTaskSample:, `specifications-for` `add-task` gives:
+- `definitions`: two texts
+- `implementation reqs`: `["- Use Python."]`
+- `test reqs`: `["- Use pytest."]`
+- `functional specs`: one text, the body of `add-task`
+- `conformance_tests`: two entries, each with exactly the keys `id` and `text`, with the ids `add-first-task` and `add-second-task`
+- `acceptance_tests`: one entry, with the id `add-without-name`
+- no value for the code variables
+
+# second-functionality
+On the same tree, `specifications-for` `list-tasks` gives two texts under `functional specs`, the bodies of `add-task` and `list-tasks` in this order, and empty lists under `conformance_tests` and `acceptance_tests`.
+
+# module-without-optional-sections
+On the tree of a module with only the implementation req `- Use Python.` and the functionality `do-it`, `specifications-for` `do-it` gives empty lists under `definitions` and `test reqs`.
+
+# code-variables
+The file `output.plain` holds the text `named {{ file_name | code_variable }}`. The functionality `write-report` of `app.plain` has the body `The report is written to a file {% include "output.plain", file_name: "report.txt" %}.`. On the tree of `app`:
+- `specifications-for` `write-report` gives the text `The report is written to a file named report.txt.` under `functional specs`, and the code variables `{"file_name": "report.txt"}`.
+- With the request to keep placeholders, the text is `The report is written to a file named {{ file_name }}.`, with the same code variables.
+
+***acceptance tests***
+
+# unknown-func-id
+On the tree of :TodoSample:, `specifications-for` `remove-task` fails.
+
+# code-variable-with-two-values
+With `output.plain` of `code-variables`, `app.plain` has the functionality `write-report` with the body `A file {% include "output.plain", file_name: "report.txt" %}.` and then the functionality `write-log` with the body `A file {% include "output.plain", file_name: "log.txt" %}.`. On the tree of `app`, `specifications-for` `write-report` gives a result, and `specifications-for` `write-log` fails.
+{% endraw %}

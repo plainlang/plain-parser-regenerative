@@ -1,0 +1,20 @@
+---
+module: templates_and_resources
+func_id: keep-code-variables
+---
+
+> The scenarios are inside a Liquid raw block, so that the Liquid examples stay as written.
+
+{% raw %}
+***conformance tests***
+
+# placeholder-and-value
+The file `output.plain` holds the text `named {{ file_name | code_variable }}`. The functionality `write-report` of `app.plain` has the body `The report is written to a file {% include "output.plain", file_name: "report.txt" %}.`. :ParseModule: on `app.plain` returns that functionality with:
+- `markdown`: `The report is written to a file named {{ file_name }}.`
+- `code_variables`: one entry, `{"name": "file_name", "value": "report.txt"}`
+
+# entry-without-placeholders
+The `implementation reqs` entry `- Use Python.` of the same module has no `code_variables` key.
+
+***acceptance tests***
+{% endraw %}

@@ -1,0 +1,55 @@
+---
+description: Shared vocabulary of the ***plain language and of the parse operations.
+---
+
+***definitions***
+
+- :ModuleFile: is a UTF-8 text file with the extension `.plain` that holds one module: optional YAML frontmatter, then sections.
+
+- :ModuleName: is the path of a :ModuleFile: without the `.plain` extension, relative to the directory it is found in, with `/` as separator.
+
+- :SearchDirs: is an ordered list of directories in which modules, templates and linked files are looked up. The first directory that holds the file wins.
+
+- :Section: is a part of a :ModuleFile: that starts with a marker line `***<name>***`. The names are `definitions`, `implementation reqs`, `test reqs` and `functional specs`.
+
+- :FuncId: is the id of a functionality or of a scenario: lowercase letters and digits, in groups joined by single hyphens, e.g. `add-task-2`.
+
+- :Functionality: is one entry of the `functional specs` :Section:: a heading line `# <func-id>` with a :FuncId:, followed by its body.
+
+- :ConceptToken: is a concept name between two colons. The name holds letters, digits, `+`, `-`, `.` and `_` only.
+
+- :PredefinedConcept: is a :ConceptToken: that needs no definition. The names are `ConformanceTests`, `UnitTests`, `AcceptanceTest`, `AcceptanceTests`, `Implementation`, `plainDefinitions`, `plainImplementationReqs`, `plainFunctionality`, `plainTestReqs` and `plainImplementationCode`.
+
+- :LinkedResource: is a markdown link `[text](target)` to a file, written in a :Section: item, a :Functionality: body or a :Scenario:.
+
+- :SpecTree: is the parse result of one module. Its shape is given in [spec_tree.schema.json](resources/spec_tree.schema.json).
+
+- :Scenario: is one test scenario of a :Functionality:: a heading line `# <scenario-id>` with a :FuncId:, followed by its text.
+
+- :TestPlainFile: is a `.plain` file that holds the conformance and acceptance :Scenario: items of one :Functionality:.
+
+- :ErrorKind: is the name of a class of failure, e.g. `PlainSyntaxError`. A failed operation reports exactly one :ErrorKind: and a message for a person.
+
+- :ParseModule: is the operation that takes the file name of a :ModuleFile: and :SearchDirs:, and returns the :ModuleName:, the :SpecTree: and the list of base module names of that module.
+
+- :ParseChain: is the operation that takes the same input as :ParseModule: and returns the :ModuleName: and :SpecTree: of every module in the base chain.
+
+- :ParseTestFile: is the operation that takes the text of a :TestPlainFile:, the name of the file for messages and :SearchDirs:, and returns the module name, the :FuncId:, the conformance :Scenario: list and the acceptance :Scenario: list of the file.
+
+- :ParseProject: is the operation that takes the input of :ParseChain:, a list of tests folders and a flag that requires test plain files. It returns the result of :ParseChain: with the :Scenario: items of the :TestPlainFile: files added, and the list of the :TestPlainFile: files it used.
+
+- :TodoSample: is the sample module [todo.plain.txt](resources/samples/todo.plain.txt). Scenarios use it as the :ModuleFile: `todo.plain`.
+
+- :Base64Blob: is a run of 8192 or more characters in a row from the base64 alphabets: letters, digits, `+`, `/`, `-` and `_`.
+
+- :LoadLinkedFiles: is the operation that takes :SearchDirs:, a list of entries that each have a `target`, and a :ModuleName: for messages, and returns a map from each `target` to the content of its file.
+
+- :AddTaskSample: is the sample :TestPlainFile: [add-task.plain.txt](resources/samples/add-task.plain.txt) for the functionality `add-task` of :TodoSample:. Scenarios use it as the file `tests/todo/add-task.plain`, with `tests` as the only tests folder.
+
+- :TreeQuery: is a named operation that reads a :SpecTree:, e.g. `first-func-id`.
+
+- :MoreTasksSample: is a second sample :TestPlainFile: for the functionality `add-task` of :TodoSample:. It has one conformance :Scenario:, `add-third-task`, with the text `The third task gets the id 3.`, and an empty acceptance section.
+
+- :BinarySample: is the file `data.bin` with the three bytes `FF FE 00`, which are not UTF-8 text.
+
+- :PngSample: is the file `mockup.png`: the PNG signature (the bytes `89 50 4E 47 0D 0A 1A 0A`) followed by 100 zero bytes.

@@ -1,0 +1,20 @@
+---
+module: module_structure
+func_id: require-functionalities-and-implementation-reqs
+---
+
+***conformance tests***
+
+# complete-module
+:ParseModule: on a module with the implementation req `- Use Python.` and the functionality `add-task` with the body `A task can be added.` succeeds.
+
+***acceptance tests***
+
+# no-functional-specs-section
+A module with only the `implementation reqs` section and the item `- Use Python.` fails with `MissingFunctionalitiesError`.
+
+# empty-functional-specs-section
+A module whose `functional specs` marker is followed by nothing fails with `PlainSyntaxError`.
+
+# no-implementation-reqs
+A module with only the `functional specs` section and the functionality `add-task` fails with `PlainSyntaxError`.

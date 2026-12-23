@@ -1,0 +1,60 @@
+---
+module: module_structure
+func_id: read-functionality-body
+---
+
+***conformance tests***
+
+# body-with-several-blocks
+:ParseModule: on `app.plain` with the content below returns two functionalities.
+- The `markdown` of `add-task` is the text from `A task can be added.` to the closing code fence, exactly as in the file, blank lines included.
+- The `markdown` of `list-tasks` is `Every task is listed.`.
+
+~~~
+***implementation reqs***
+
+- Use Python.
+
+***functional specs***
+
+# add-task
+A task can be added.
+It gets an id.
+  - Only a task with a name is added.
+
+A second paragraph.
+
+```
+todo add "Buy milk"
+```
+
+# list-tasks
+
+Every task is listed.
+~~~
+
+# body-that-starts-with-a-list
+A functionality `add-task` whose body is the two lines `- A task can be added.` and `- It gets an id.` has exactly these two lines as `markdown`.
+
+***acceptance tests***
+
+# invalid-func-id
+A module with the heading `# Add_Task` in `functional specs` fails with `PlainSyntaxError`.
+
+# func-id-with-double-hyphen
+A module with the heading `# add--task` in `functional specs` fails with `PlainSyntaxError`.
+
+# duplicate-func-id
+A module with two functionalities that both have the heading `# add-task` fails with `PlainSyntaxError`.
+
+# functionality-without-body
+A module where the heading `# add-task` is directly followed by the heading `# list-tasks` fails with `PlainSyntaxError`.
+
+# content-before-the-first-heading
+A module where the line `- A task can be added.` stands under the `functional specs` marker, before any heading, fails with `PlainSyntaxError`.
+
+# second-level-heading
+A module with the heading `## add-task` in `functional specs` fails with `PlainSyntaxError`.
+
+# heading-outside-functional-specs
+A module with the heading `# add-task` under the `implementation reqs` marker fails with `PlainSyntaxError`.

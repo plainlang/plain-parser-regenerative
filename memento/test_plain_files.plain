@@ -1,0 +1,51 @@
+---
+description: Test plain files, their scenarios, and how they are bound to functionalities.
+base:
+  - module_composition
+imports:
+  - plain_language
+  - python_stack
+---
+
+***functional specs***
+
+# parse-test-plain-file
+:ParseTestFile: reads a :TestPlainFile:: frontmatter, then the marker line of the `conformance tests` section, then the marker line of the `acceptance tests` section. A marker line is the section name between `***` and `***`.
+- The frontmatter holds exactly the keys `module` and `func_id`. Their values are the returned module name and :FuncId:.
+- Each section holds zero or more :Scenario: items. They are returned in file order, each with `id`, `text` and `linked_resources`, as the :SpecTree: gives a scenario.
+- `text` is all text from the heading to the next heading or marker line, as written, without leading and trailing blank lines.
+- A line that starts with `>`, indented or not, is a comment and is not part of `text`.
+
+# reject-invalid-test-plain-file
+:ParseTestFile: fails with `PlainSyntaxError` for a file with a wrong structure. The message holds the name of the file.
+- Frontmatter: a missing `module` or `func_id` key, or any other key.
+- Sections: a missing section, the two sections in the wrong order, a section twice, a marker line with another name, and content before the first marker line.
+- Scenarios: content before the first heading of a section, a heading that is not a :FuncId:, an id used twice in the file, and a :Scenario: without text.
+
+# keep-code-fences-in-scenarios
+Inside a fenced code block of a :Scenario:, every line is text: a line that looks like a heading, a marker line or a comment stays in `text`.
+- A code block that is not closed fails with `PlainSyntaxError`.
+
+# read-scenario-links-and-templates
+Each :LinkedResource: of a :Scenario: is recorded in its `linked_resources`. The `text` keeps the link as written.
+- A link that `reject-invalid-links` rejects in a module fails with `PlainSyntaxError` in a :Scenario: too.
+- The text of a :TestPlainFile: is rendered with Liquid like a :ModuleFile:, `include` tags included.
+
+# bind-test-plain-files
+:ParseProject: reads every `.plain` file under the tests folders, at any depth, as a :TestPlainFile:, and adds its scenarios to the `conformance_tests` and `acceptance_tests` of the :Functionality: that its frontmatter names.
+- The frontmatter binds the file, not its path.
+- The module may be any module of the base chain. A file that names a module outside the base chain is ignored.
+- Several files may name one :Functionality:. Their scenarios are added tests folder by tests folder, and within a tests folder in path order.
+- The result lists each file that was used, with its name: the path relative to the directory of the entry module, with `/` as separator.
+- Without a tests folder, every scenario list is empty. A tests folder that does not exist is ignored.
+
+# reject-unbound-test-plain-files
+:ParseProject: fails for a `.plain` file under a tests folder that it cannot bind.
+- These fail with `PlainSyntaxError`: a file that does not have both frontmatter keys, a `func_id` that the named module does not have, an id used by two scenarios of one :Functionality: in different files (two functionalities can use the same id), and a :ConceptToken: in a :Scenario: that the named module could not use in its own text.
+- A file that holds a :Base64Blob: fails with `UnsupportedBase64Content`.
+
+# require-test-plain-files
+With the flag that requires test plain files, :ParseProject: fails with `MissingTestPlainFileError` when a :Functionality: of a module of the base chain has no :TestPlainFile:.
+- The message names the :Functionality: as `<module>:<func-id>`.
+- A :TestPlainFile: with two empty sections is enough.
+- Without the flag, a :Functionality: needs no :TestPlainFile:.

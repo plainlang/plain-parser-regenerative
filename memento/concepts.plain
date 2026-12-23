@@ -1,0 +1,26 @@
+---
+description: Concept definitions, concept checks and the order of definitions.
+base:
+  - module_structure
+imports:
+  - plain_language
+  - python_stack
+---
+
+***functional specs***
+
+# define-concepts
+Each item of the `definitions` :Section: defines the :ConceptToken: it starts with, or several tokens separated by commas.
+- These fail with `PlainSyntaxError`: an item that does not start with a token, a token name with a character that a :ConceptToken: does not allow, a token defined twice in the module, and a definition of a :PredefinedConcept:.
+
+# reject-undefined-concepts
+Every :ConceptToken: used in a :Section: must be defined in the module or be a :PredefinedConcept:.
+- An undefined token fails with `PlainSyntaxError`. The message names every undefined token of the module.
+
+# order-definitions
+The `definitions` entries of the :SpecTree: are ordered so that a definition comes after the definitions of the tokens it uses.
+- A token used in a nested item counts as used by the definition.
+- A definition may use its own token.
+
+# reject-definition-cycles
+Definitions that use each other in a cycle fail with `PlainSyntaxError`. The message names the tokens of the cycle.

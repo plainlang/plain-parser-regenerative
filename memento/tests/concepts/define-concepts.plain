@@ -1,0 +1,26 @@
+---
+module: concepts
+func_id: define-concepts
+---
+
+***conformance tests***
+
+# sample-definitions
+:ParseModule: on :TodoSample: succeeds, and `definitions` has two entries.
+
+# several-concepts-in-one-item
+A module has one definition item that starts with the concept `Task`, a comma, and the concept `Todo`, followed by ` are things to do.`. Its functionality body uses both concepts. :ParseModule: succeeds, and `definitions` has one entry.
+
+***acceptance tests***
+
+# item-without-a-concept
+A module with the definition item `- A task is a thing to do.` fails with `PlainSyntaxError`.
+
+# name-with-a-space
+A module with a definition item that starts with `My Task` between two colons fails with `PlainSyntaxError`.
+
+# concept-defined-twice
+A module with two definition items that both start with the concept `Task` fails with `PlainSyntaxError`.
+
+# predefined-concept-defined
+A module with a definition item that starts with the concept `Implementation` fails with `PlainSyntaxError`.

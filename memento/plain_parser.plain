@@ -1,0 +1,66 @@
+---
+description: The plain-parser command line tool, which checks and parses ***plain specs for other tools.
+base:
+  - spec_tree_queries
+imports:
+  - plain_language
+  - python_stack
+---
+
+***definitions***
+
+- :ParseOutput: is the JSON document that the `parse` command prints. Its shape is given in [parse_output.schema.json](resources/parse_output.schema.json).
+
+- :ConfigFile: is a YAML file with settings for the command.
+
+- :ImportSample: is a sample project of two files: `app.plain`, which has `imports: [common]` and the functionality `do-it`, and `template/common.plain`, which holds only the implementation req `- Use Python.`.
+
+***test reqs***
+
+- :ConformanceTests: run the `plain-parser` command as a child process and check its exit code, its standard output and its standard error.
+
+- :ConformanceTests: use the directory that holds the scenario files as the working directory of the command, unless the scenario says otherwise.
+
+***functional specs***
+
+# check-command
+`plain-parser check <file.plain>` checks a :ModuleFile: with the rules of :ParseProject:, and reads every :LinkedResource: of every module of the base chain and of their scenarios with the rules of :LoadLinkedFiles:.
+- :SearchDirs: is the directory of `<file.plain>`.
+- With a valid module it prints `<file.plain>: OK` to standard output, with the path as given, and exits with code 0.
+- With an invalid module or linked file it prints `Error: <message>` to standard error, prints nothing to standard output, and exits with code 1.
+
+# parse-command
+`plain-parser parse <file.plain>` prints the :ParseOutput: of a :ModuleFile: to standard output as UTF-8 JSON, and nothing else. It uses the rules of :ParseProject: and the same :SearchDirs: as `check`.
+- With a valid module it exits with code 0. `modules` holds each module of the base chain, the deepest ancestor first, with its :SpecTree:.
+- `resources` maps the target of each :LinkedResource:, as written, to the path of its file relative to the directory of `<file.plain>`, with `/` as separator.
+- `test_plain_files` maps the name of each :TestPlainFile: that was used to its `module` and `func_id`.
+- With an invalid module it prints the error form of :ParseOutput: and exits with code 1. `type` is the :ErrorKind:, and `message` is the message that `check` prints after `Error: `.
+- Linked files are found but not read: a linked file that `check` rejects for its content is accepted.
+
+# set-template-dir-and-tests-folders
+Both commands take the options `--template-dir <dir>` and `--tests-folder <dir>`.
+- `--template-dir` adds a second directory to :SearchDirs:, after the directory of `<file.plain>`.
+- `--tests-folder` gives a tests folder for :ParseProject:. The option can be repeated; the folders keep their order.
+- Without a tests folder, no :TestPlainFile: is read.
+- A relative path is relative to the working directory.
+
+# read-config-file
+Both commands read the :ConfigFile: from the directory of `<file.plain>` or from the working directory.
+- The name of the :ConfigFile: is `config.yaml`, or the name given with the option `--config-name <name>`.
+- `template-dir` gives the template directory. `tests-folder` gives one tests folder or a list of them. Both keys can be written with `_` in place of `-`. Other keys are ignored.
+- A relative path in the :ConfigFile: is relative to the directory of the :ConfigFile:.
+- An option of the command line is used in place of the value of the :ConfigFile:.
+- Without a :ConfigFile:, only the options apply.
+- A :ConfigFile: in both directories, when these are two different directories, is a usage error.
+- A :ConfigFile: that is not valid YAML is a usage error.
+
+# require-test-plain-files-for-conformance-tests
+When the :ConfigFile: has a value for `conformance-tests-script` (or `conformance_tests_script`), both commands set the flag of :ParseProject: that requires test plain files.
+- A :Functionality: without a :TestPlainFile: is then an invalid module: exit code 1.
+- Without a tests folder from an option or from the :ConfigFile:, it is a usage error.
+
+# report-usage-and-version
+The command reports wrong usage and its own version.
+- `plain-parser --version` prints `plain-parser <version>` to standard output, with the version of the installed package, and exits with code 0.
+- A usage error prints a message to standard error and exits with code 2: no command, a command other than `check` and `parse`, no `<file.plain>`, an unknown option, and the usage errors of the other functionalities.
+- A run that the user interrupts exits with code 130.

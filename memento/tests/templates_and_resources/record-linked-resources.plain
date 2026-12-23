@@ -1,0 +1,38 @@
+---
+module: templates_and_resources
+func_id: record-linked-resources
+---
+
+***conformance tests***
+
+# links-in-an-item-and-in-a-body
+The file `notes.md` is next to `app.plain`, which has the content below. :ParseModule: on `app.plain` returns:
+- the `implementation reqs` entry with `markdown` ``- Use Python as in `[resource]the notes`.`` and `linked_resources` `[{"text": "the notes", "target": "notes.md"}]`
+- the functionality with `markdown` ``See `[resource]the guide` and `[resource]the notes`.`` and `linked_resources` `[{"text": "the guide", "target": "docs/guide.md"}, {"text": "the notes", "target": "notes.md"}]`
+
+The file `docs/guide.md` exists too.
+
+~~~
+***implementation reqs***
+
+- Use Python as in [the notes](notes.md).
+
+***functional specs***
+
+# add-task
+See [the guide](docs/guide.md) and [the notes](notes.md).
+~~~
+
+# entries-without-links
+A module with the implementation req `- Use Python.` and a functionality body without links gives an `implementation reqs` entry without the key `linked_resources`, and a functionality with an empty `linked_resources` list.
+
+# file-in-a-later-search-directory
+`app.plain` is in the first search directory and links `notes.md`, which is only in the second. :ParseModule: succeeds.
+
+# directory-with-the-name-is-skipped
+The first search directory holds a directory named `notes.md`, the second holds a file `notes.md`. A module in the first directory that links `notes.md` is parsed without an error.
+
+# target-in-a-parent-folder
+`app.plain` is in the search directory `project/specs` and links `../shared/notes.md`. The file `project/shared/notes.md` exists. :ParseModule: succeeds, and the recorded `target` is `../shared/notes.md`.
+
+***acceptance tests***

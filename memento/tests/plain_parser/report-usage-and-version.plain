@@ -1,0 +1,23 @@
+---
+module: plain_parser
+func_id: report-usage-and-version
+---
+
+***conformance tests***
+
+# version
+`plain-parser --version` exits with code 0 and prints one line to standard output: `plain-parser `, followed by the version of the installed `plain-parser` package.
+
+***acceptance tests***
+
+# no-command
+`plain-parser` without arguments exits with code 2 and prints a message to standard error.
+
+# unknown-command
+`plain-parser render todo.plain` exits with code 2.
+
+# no-file
+`plain-parser check` exits with code 2.
+
+# unknown-option
+With :TodoSample:, `plain-parser check todo.plain --strict` exits with code 2.

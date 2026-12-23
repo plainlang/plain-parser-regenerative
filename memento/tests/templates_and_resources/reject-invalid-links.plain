@@ -1,0 +1,35 @@
+---
+module: templates_and_resources
+func_id: reject-invalid-links
+---
+
+***conformance tests***
+
+# relative-link-to-a-file
+A module whose functionality body is `See [the notes](notes.md).`, with a file `notes.md` next to it, is parsed without an error.
+
+***acceptance tests***
+
+# url
+A functionality body `See [the docs](https://example.com/docs).` fails with `PlainSyntaxError`.
+
+# absolute-path
+A functionality body `See [the hosts](/etc/hosts).` fails with `PlainSyntaxError`.
+
+# missing-file
+A functionality body `See [the notes](missing.md).`, where no file `missing.md` exists, fails with `PlainSyntaxError`. The message holds `missing.md` and the path of the search directory.
+
+# directory
+A functionality body `See [the docs](docs).`, where `docs` is a directory, fails with `PlainSyntaxError`.
+
+# link-without-text
+A functionality body `See [](notes.md).`, with a file `notes.md` next to the module, fails with `PlainSyntaxError`.
+
+# link-to-a-plain-file
+A functionality body `See [the other module](other.plain).`, with a file `other.plain` next to the module, fails with `PlainSyntaxError`.
+
+# inline-image
+A functionality body `See ![the mockup](mockup.png).`, with a file `mockup.png` next to the module, fails with `PlainSyntaxError`.
+
+# link-in-a-list-item
+The implementation req `- Use [the docs](https://example.com/docs).` fails with `PlainSyntaxError`.

@@ -1,0 +1,41 @@
+---
+module: plain_parser
+func_id: read-config-file
+---
+
+***conformance tests***
+
+# template-dir-from-the-config-file
+The working directory holds :ImportSample: and `config.yaml` with the line `template-dir: template`. `plain-parser check app.plain` exits with code 0.
+
+# key-with-underscore
+The working directory holds :ImportSample: and `config.yaml` with the line `template_dir: template`. `plain-parser check app.plain` exits with code 0.
+
+# tests-folder-from-the-config-file
+With :TodoSample: and :AddTaskSample:, `config.yaml` holds `tests-folder: tests`. In the output of `plain-parser parse todo.plain`, `test_plain_files` has the one key `tests/todo/add-task.plain`.
+
+# list-of-tests-folders
+With :TodoSample: and :AddTaskSample:, the file `extra/more.plain` is :MoreTasksSample:. `config.yaml` holds `tests-folder` with the list `extra`, `tests`. In the output of `plain-parser parse todo.plain`, the `conformance_tests` ids of `add-task` are `add-third-task`, `add-first-task`, `add-second-task`.
+
+# config-file-next-to-the-module
+:ImportSample: and a `config.yaml` with the line `template-dir: template` are in the folder `project`. The working directory is its parent folder and has no `config.yaml`. `plain-parser check project/app.plain` exits with code 0.
+
+# config-file-in-the-working-directory
+:ImportSample: is in the folder `project`. The working directory is its parent folder and holds `config.yaml` with `template-dir: project/template`. `plain-parser check project/app.plain` exits with code 0.
+
+# option-is-used-in-place-of-the-config-value
+The working directory holds :ImportSample: and `config.yaml` with the line `template-dir: missing-folder`. `plain-parser check app.plain --template-dir template` exits with code 0.
+
+# other-config-name
+The working directory holds :ImportSample: and `parser.yaml` with the line `template-dir: template`. `plain-parser check app.plain --config-name parser.yaml` exits with code 0, and `plain-parser check app.plain` exits with code 1.
+
+# other-keys-are-ignored
+With :TodoSample:, `config.yaml` holds `build-dest: dist` and `unittests-script: run.sh`. `plain-parser check todo.plain` exits with code 0.
+
+***acceptance tests***
+
+# config-file-in-both-directories
+`app.plain` and a `config.yaml` are in the folder `project`. The working directory is its parent folder and holds a `config.yaml` too. `plain-parser check project/app.plain` exits with code 2 and prints a message to standard error.
+
+# config-file-is-not-yaml
+With :TodoSample:, `config.yaml` holds the one line `template-dir: [unclosed`. `plain-parser check todo.plain` exits with code 2.

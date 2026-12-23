@@ -1,0 +1,20 @@
+---
+module: module_composition
+func_id: require-concepts-from-importer
+---
+
+***conformance tests***
+
+# importer-defines-the-required-concept
+The imported module `stack.plain` has the key `required_concepts` with a list of one entry, the concept `AppName` in quotes, and an implementation req that starts with the concept `AppName` followed by ` is written in Python.`. `app.plain` has `imports: [stack]` and defines the concept `AppName`. :ParseModule: on `app.plain` succeeds.
+
+# concept-without-quotes
+In `stack.plain` of `importer-defines-the-required-concept`, the list has one entry per line, and the entry is the concept `AppName` without quotes. :ParseModule: on `app.plain` succeeds.
+
+# another-import-defines-the-required-concept
+With the same `stack.plain`, the imported module `names.plain` defines the concept `AppName`. `app.plain` with the key `imports` listing `names`, `stack` is parsed without an error.
+
+***acceptance tests***
+
+# required-concept-is-not-defined
+With the same `stack.plain`, `app.plain` has `imports: [stack]` and no definitions. :ParseModule: on `app.plain` fails with `PlainSyntaxError`, and the message holds the token of the concept `AppName`.

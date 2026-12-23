@@ -1,0 +1,17 @@
+---
+module: concepts
+func_id: reject-definition-cycles
+---
+
+***conformance tests***
+
+# shared-dependency-is-not-a-cycle
+A module defines the concept `A`, the concept `B` (uses `A`), and the concept `C` (uses `A` and `B`). :ParseModule: succeeds.
+
+***acceptance tests***
+
+# cycle-of-two
+A module defines the concept `Customer` (its text uses the concept `Order`) and the concept `Order` (its text uses the concept `Customer`). :ParseModule: fails with `PlainSyntaxError`, and the message holds both tokens.
+
+# cycle-of-three
+A module defines the concepts `A`, `B` and `C`, where `A` uses `B`, `B` uses `C` and `C` uses `A`. :ParseModule: fails with `PlainSyntaxError`, and the message holds the three tokens.

@@ -1,0 +1,20 @@
+---
+module: spec_tree_queries
+func_id: hash-specifications
+---
+
+***conformance tests***
+
+# hash-of-a-text
+`hash-text` of `abc` is the SHA-256 hash of the three bytes `61 62 63`, written as 64 lowercase hexadecimal characters. The test computes the expected hash with a SHA-256 library.
+
+# hash-of-a-text-with-non-ascii-characters
+`hash-text` of `žaba` is the SHA-256 hash of the UTF-8 bytes of `žaba`.
+
+# equal-values-give-equal-hashes
+`hash-value` of the tree of :TodoSample:, called two times, gives the same 64 hexadecimal characters.
+
+# different-values-give-different-hashes
+`hash-value` of `["a", "b"]` is not equal to `hash-value` of `["a", "c"]`.
+
+***acceptance tests***

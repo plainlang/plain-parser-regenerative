@@ -1,0 +1,37 @@
+---
+module: plain_parser
+func_id: set-template-dir-and-tests-folders
+---
+
+***conformance tests***
+
+# module-imported-from-the-template-dir
+The working directory holds :ImportSample:. `plain-parser check app.plain --template-dir template` exits with code 0.
+
+# resource-in-the-template-dir
+In :ImportSample:, the implementation req of `common.plain` links `guide.md`, and `template/guide.md` exists. In the output of `plain-parser parse app.plain --template-dir template`, `resources` is `{"guide.md": "template/guide.md"}`.
+
+# own-directory-comes-first
+The file `notes.md` is in the working directory and in `template`, and `app.plain` links `notes.md`. In the output of `plain-parser parse app.plain --template-dir template`, `resources` is `{"notes.md": "notes.md"}`.
+
+# tests-folder
+With :TodoSample: and :AddTaskSample:, the output of `plain-parser parse todo.plain --tests-folder tests` has:
+- two `conformance_tests` entries for the functionality `add-task`
+- `test_plain_files` equal to `{"tests/todo/add-task.plain": {"module": "todo", "func_id": "add-task"}}`
+
+# no-tests-folder
+With :TodoSample: and :AddTaskSample:, the output of `plain-parser parse todo.plain` has an empty `test_plain_files` object and an empty `conformance_tests` list for `add-task`.
+
+# two-tests-folders
+With :TodoSample: and :AddTaskSample:, the file `extra/more.plain` is :MoreTasksSample:. In the output of `plain-parser parse todo.plain --tests-folder extra --tests-folder tests`, the `conformance_tests` ids of `add-task` are `add-third-task`, `add-first-task`, `add-second-task`, in this order.
+
+# module-in-another-directory
+:TodoSample: and :AddTaskSample: are in the folder `project`, and the working directory is its parent folder. In the output of `plain-parser parse project/todo.plain --tests-folder project/tests`, `test_plain_files` has the one key `tests/todo/add-task.plain`.
+
+***acceptance tests***
+
+# import-without-the-template-dir
+With :ImportSample: in the working directory, `plain-parser check app.plain` exits with code 1.
+
+# invalid-test-plain-file
+With :TodoSample:, the file `tests/notes.plain` has only the frontmatter key `description`. `plain-parser check todo.plain --tests-folder tests` exits with code 1.

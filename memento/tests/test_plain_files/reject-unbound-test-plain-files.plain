@@ -1,0 +1,26 @@
+---
+module: test_plain_files
+func_id: reject-unbound-test-plain-files
+---
+
+***conformance tests***
+
+# scenario-uses-concepts-of-its-module
+:ParseProject: on :TodoSample: with :AddTaskSample:, whose scenarios use the two concepts that `todo` defines, succeeds.
+
+***acceptance tests***
+
+# file-without-the-frontmatter-keys
+With :TodoSample:, the file `tests/notes.plain` has only the frontmatter key `description`. :ParseProject: fails with `PlainSyntaxError`.
+
+# unknown-func-id
+With :TodoSample:, a test plain file names the functionality `remove-task` of `todo`. :ParseProject: fails with `PlainSyntaxError`.
+
+# scenario-id-in-two-files
+Next to :AddTaskSample:, the file `tests/todo/more.plain` names the functionality `add-task` of `todo` and has a conformance scenario `add-first-task`. :ParseProject: on :TodoSample: fails with `PlainSyntaxError`.
+
+# undefined-concept-in-a-scenario
+With :TodoSample:, a test plain file for `add-task` has a scenario whose text uses the concept `Owner`. :ParseProject: fails with `PlainSyntaxError`.
+
+# base64-in-a-test-plain-file
+With :TodoSample:, a test plain file for `add-task` has a scenario whose text holds 8192 times the letter `A`. :ParseProject: fails with `UnsupportedBase64Content`.

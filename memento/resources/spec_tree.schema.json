@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spec_tree.schema.json",
+  "title": "Spec tree of one ***plain module",
+  "type": "object",
+  "description": "A list section is present only when the module, with its imported modules, has that section.",
+  "properties": {
+    "definitions": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+    "implementation reqs": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+    "test reqs": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+    "functional specs": { "type": "array", "items": { "$ref": "#/$defs/functionality" } }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "item": {
+      "type": "object",
+      "description": "One top-level `- ` item of a list section, with its nested items.",
+      "properties": {
+        "markdown": {
+          "type": "string",
+          "description": "The item as markdown, starting with `- `. A link `[text](target)` is shown as `[resource]text` in backticks."
+        },
+        "linked_resources": { "type": "array", "items": { "$ref": "#/$defs/linkedResource" }, "minItems": 1 },
+        "code_variables": { "$ref": "#/$defs/codeVariables" }
+      },
+      "required": ["markdown"],
+      "additionalProperties": false
+    },
+    "functionality": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "markdown": {
+          "type": "string",
+          "description": "The body as markdown, without the heading and without leading and trailing blank lines. Links are shown as in an item."
+        },
+        "linked_resources": { "type": "array", "items": { "$ref": "#/$defs/linkedResource" } },
+        "conformance_tests": { "type": "array", "items": { "$ref": "#/$defs/scenario" } },
+        "acceptance_tests": { "type": "array", "items": { "$ref": "#/$defs/scenario" } },
+        "code_variables": { "$ref": "#/$defs/codeVariables" }
+      },
+      "required": ["id", "markdown", "linked_resources", "conformance_tests", "acceptance_tests"],
+      "additionalProperties": false
+    },
+    "scenario": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "text": { "type": "string", "description": "The scenario text as written, links included." },
+        "linked_resources": { "type": "array", "items": { "$ref": "#/$defs/linkedResource" } },
+        "code_variables": { "$ref": "#/$defs/codeVariables" }
+      },
+      "required": ["id", "text", "linked_resources"],
+      "additionalProperties": false
+    },
+    "linkedResource": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "target": { "type": "string", "description": "The link target as written." }
+      },
+      "required": ["text", "target"],
+      "additionalProperties": false
+    },
+    "codeVariables": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "value": { "type": "string" } },
+        "required": ["name", "value"],
+        "additionalProperties": false
+      }
+    }
+  }
+}

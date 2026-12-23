@@ -1,0 +1,14 @@
+---
+module: spec_tree_queries
+func_id: check-func-id-syntax
+---
+
+***conformance tests***
+
+# valid-ids
+`is-func-id` is true for `add-task`, `a`, `2fa` and `add-task-2`.
+
+# invalid-ids
+`is-func-id` is false for `Add-Task`, `add_task`, `add--task`, `-add`, `add-`, `add task` and the empty text.
+
+***acceptance tests***

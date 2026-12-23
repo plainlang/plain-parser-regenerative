@@ -1,0 +1,23 @@
+---
+module: spec_tree_queries
+func_id: select-func-id-range
+---
+
+***conformance tests***
+
+# ranges
+A module has the functionalities `one`, `two`, `three`, `four`, in this order. On its tree, `func-id-range` gives:
+- from `two` through `three`: `two`, `three`
+- from `two`, without an end: `two`, `three`, `four`
+- from `three` through `three`: `three`
+
+***acceptance tests***
+
+# unknown-start
+On the same tree, `func-id-range` from `five` fails with `InvalidFridArgument`.
+
+# unknown-end
+On the same tree, `func-id-range` from `one` through `five` fails with `InvalidFridArgument`.
+
+# start-after-end
+On the same tree, `func-id-range` from `three` through `two` fails with `InvalidFridArgument`.

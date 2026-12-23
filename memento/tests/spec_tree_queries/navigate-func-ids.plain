@@ -1,0 +1,25 @@
+---
+module: spec_tree_queries
+func_id: navigate-func-ids
+---
+
+***conformance tests***
+
+# sample-tree
+On the tree of :TodoSample::
+- `func-ids` gives `add-task`, `list-tasks`.
+- `first-func-id` gives `add-task`.
+- `next-func-id` of `add-task` gives `list-tasks`, and of `list-tasks` gives no value.
+- `previous-func-id` of `list-tasks` gives `add-task`, and of `add-task` gives no value.
+- `func-ids-before` of `list-tasks` gives `add-task`, and of `add-task` gives an empty list.
+
+# tree-without-functionalities
+On an empty tree (no keys), `first-func-id` gives no value and `func-ids` gives nothing.
+
+***acceptance tests***
+
+# next-of-an-unknown-func-id
+On the tree of :TodoSample:, `next-func-id` of `remove-task` fails.
+
+# previous-of-an-unknown-func-id
+On the tree of :TodoSample:, `previous-func-id` of `remove-task` fails.

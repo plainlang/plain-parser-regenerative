@@ -1,0 +1,27 @@
+---
+description: Sample module for the test scenarios.
+---
+
+***definitions***
+
+- :TaskList: is the list of all :Task: items.
+
+- :Task: is a thing to do.
+  - It has a name.
+
+***implementation reqs***
+
+- Use Python.
+
+***test reqs***
+
+- Use pytest.
+
+***functional specs***
+
+# add-task
+A :Task: can be added to the :TaskList:.
+- Only a :Task: with a name is added.
+
+# list-tasks
+Every :Task: of the :TaskList: is listed.

@@ -1,0 +1,51 @@
+---
+description: Imported modules, required concepts, the base chain and exported concepts.
+base:
+  - templates_and_resources
+imports:
+  - plain_language
+  - python_stack
+---
+
+***functional specs***
+
+# import-modules
+The `imports` key lists the :ModuleName: of each module to import. The definitions, implementation reqs and test reqs of an imported module are entries of the importing module's :SpecTree:, before the module's own entries of that :Section:.
+- Imported modules are added in the listed order. The modules that an imported module imports are added before it.
+- A module that is reached more than once is added once.
+- A single name in place of a list is a list of one.
+- An imported module needs no :Functionality: and no implementation req.
+- Imported entries count as the module's own for all checks: an imported implementation req is enough for a module with a :Functionality:, and an imported definition defines its :ConceptToken: in the importing module.
+
+# reject-invalid-imports
+An import that cannot be used fails.
+- An imported module that is in none of :SearchDirs: fails with `ModuleDoesNotExistError`.
+- Modules that import each other in a cycle fail with `PlainSyntaxError`.
+- An imported module with a `functional specs` :Section: fails with `ImportedModuleWithFunctionalitiesError`.
+- A :ConceptToken: defined in an imported module and again in the importing module fails with `PlainSyntaxError`.
+
+# require-concepts-from-importer
+The `required_concepts` key of an imported module lists each :ConceptToken: that the importing module must define, in its own definitions or through another imported module.
+- The imported module can use these tokens without a definition.
+- In a list with one entry per line (`- <token>`), a token may be written without quotes.
+- A listed token without a definition fails with `PlainSyntaxError`. The message names the token.
+
+# parse-base-chain
+The `base` key lists the :ModuleName: of each base module. :ParseModule: also reads and checks every module of the base chain: the base modules, their base modules, and so on.
+- :ParseModule: returns the names of the `base` key of the entry module as its list of base module names. A single name in place of a list is a list of one.
+- Each module of the base chain must be valid by the same rules as the entry module.
+- No :Section: item of a base module is added to the :SpecTree: of the module that lists it. The implementation reqs of a base module do not count for that module.
+- These fail: a base module that is in none of :SearchDirs:, with `ModuleDoesNotExistError`; modules that are the base of each other in a cycle, with `PlainSyntaxError`; a `base` key whose modules are not all on one line of ancestors, with `PlainSyntaxError`.
+
+# return-module-chain
+:ParseChain: returns one pair of :ModuleName: and :SpecTree: for each module of the base chain: the deepest ancestor first, the entry module last.
+- A module is in the result once, also when several modules list it in `base`.
+- For a module without `base` the result is one pair.
+
+# share-exported-concepts
+The `exported_concepts` key lists each :ConceptToken: that a module shares with the modules that list it in `base`.
+- The definition of each shared token, and the definitions of the tokens which that definition uses, are added to the `definitions` of the :SpecTree: of the listing module.
+- A module gets the shared tokens only of the modules that its own `base` key names.
+- The list is written like the `required_concepts` list.
+- A token of a base module that is not shared is undefined in the listing module.
+- These fail with `PlainSyntaxError`: a listed token that the module does not define, in its own definitions or through an imported module; a listed :PredefinedConcept:; and a shared token that the listing module defines again.

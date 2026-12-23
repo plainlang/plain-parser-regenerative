@@ -1,0 +1,20 @@
+---
+module: module_composition
+func_id: return-module-chain
+---
+
+***conformance tests***
+
+# module-without-base
+:ParseChain: on `app.plain`, a module without frontmatter, returns one pair: the name `app` and the tree that :ParseModule: returns for it.
+
+# chain-of-three
+`core.plain` has no frontmatter, `service.plain` has `base: [core]`, and `api.plain` has `base: [service]`. :ParseChain: on `api.plain` returns three pairs with the names `core`, `service`, `api`, in this order. The tree of `core` has the functionality `do-it`.
+
+# ancestor-listed-again
+`api.plain` of `chain-of-three` has the key `base` listing `core`, `service`. :ParseChain: on `api.plain` returns the names `core`, `service`, `api`, each once.
+
+***acceptance tests***
+
+# invalid-module-in-the-chain
+In `chain-of-three`, `core.plain` holds only the implementation req `- Use Python.`. :ParseChain: on `api.plain` fails with `MissingFunctionalitiesError`.

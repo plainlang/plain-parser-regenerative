@@ -1,0 +1,35 @@
+---
+module: module_composition
+func_id: share-exported-concepts
+---
+
+***conformance tests***
+
+# shared-definition-is-added
+`core.plain` defines the concept `Account`, the concept `User` (its text uses the concept `Account`) and the concept `Secret`. Its key `exported_concepts` is a list of one entry, the concept `User` in quotes. `service.plain` has `base: [core]`, no definitions, and a functionality body that uses the concept `User`. :ParseModule: on `service.plain` succeeds, and `definitions` of its tree has two entries: the definitions of `Account` and of `User`.
+
+# concept-without-quotes
+`core.plain` defines the concept `User`. Its key `exported_concepts` is a list with one entry per line, and the entry is the concept `User` without quotes. `service.plain` has `base: [core]` and a functionality body that uses the concept `User`. :ParseModule: on `service.plain` succeeds.
+
+# ancestor-named-in-base
+With the same `core.plain` and `service.plain`, `api.plain` has the key `base` listing `core`, `service`, and a functionality body that uses the concept `User`. :ParseModule: on `api.plain` succeeds.
+
+# imported-concept-is-shared
+The imported module `common.plain` defines the concept `Money` and holds the implementation req `- Use Python.`. `core.plain` has `imports: [common]` and the key `exported_concepts` with the concept `Money` in quotes. :ParseModule: on `core.plain` succeeds.
+
+***acceptance tests***
+
+# concept-that-is-not-shared
+With `core.plain` of `shared-definition-is-added`, `service.plain` has `base: [core]` and a functionality body that uses the concept `Secret`. :ParseModule: on `service.plain` fails with `PlainSyntaxError`.
+
+# shared-concepts-are-not-passed-on
+With `core.plain` and `service.plain` of `shared-definition-is-added`, `api.plain` has `base: [service]` and a functionality body that uses the concept `User`. :ParseModule: on `api.plain` fails with `PlainSyntaxError`.
+
+# listed-concept-without-definition
+`core.plain` has the key `exported_concepts` with the concept `Ghost` in quotes, and no definitions. :ParseModule: on `core.plain` fails with `PlainSyntaxError`.
+
+# predefined-concept-listed
+`core.plain` has the key `exported_concepts` with the concept `Implementation` in quotes. :ParseModule: on `core.plain` fails with `PlainSyntaxError`.
+
+# shared-concept-defined-again
+With `core.plain` of `shared-definition-is-added`, `service.plain` has `base: [core]` and defines the concept `User`. :ParseModule: on `service.plain` fails with `PlainSyntaxError`.

@@ -1,0 +1,31 @@
+---
+module: module_structure
+func_id: ignore-comments
+---
+
+***conformance tests***
+
+# comments-are-left-out
+:ParseModule: on `app.plain` with the content below returns a tree that is equal to the tree of the same file without its four comment lines.
+- No `markdown` value holds the word `comment`.
+
+~~~
+> A comment at the top.
+
+***implementation reqs***
+
+- Use Python.
+  > An indented comment.
+  - Use pip.
+
+> A comment between sections.
+
+***functional specs***
+
+# add-task
+> A comment before the body.
+
+A task can be added.
+~~~
+
+***acceptance tests***

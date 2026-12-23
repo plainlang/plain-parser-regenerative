@@ -1,0 +1,56 @@
+---
+module: test_plain_files
+func_id: parse-test-plain-file
+---
+
+***conformance tests***
+
+# sample-file
+:ParseTestFile: on the text of :AddTaskSample: returns the module name `todo`, the func-id `add-task`, two conformance scenarios and one acceptance scenario.
+- The conformance scenario ids are `add-first-task`, then `add-second-task`.
+- The `text` of `add-first-task` is its two lines as written in the file: the sentence line, then `- It gets the id 1.`.
+- The acceptance scenario has the id `add-without-name`.
+- Every scenario has an empty `linked_resources` list.
+
+# empty-sections
+:ParseTestFile: on the text below returns the module name `todo`, the func-id `list-tasks` and two empty scenario lists.
+
+~~~
+---
+module: todo
+func_id: list-tasks
+---
+
+***conformance tests***
+
+***acceptance tests***
+~~~
+
+# comments-and-blank-lines
+:ParseTestFile: on the text below returns one conformance scenario `list-two-tasks` whose `text` is the three lines `Two tasks are listed.`, an empty line, and `The first one is "Buy milk".`.
+
+~~~
+---
+module: todo
+func_id: list-tasks
+---
+
+> A comment before the sections.
+
+***conformance tests***
+
+# list-two-tasks
+
+Two tasks are listed.
+> A comment in the scenario.
+  > An indented comment.
+
+The first one is "Buy milk".
+
+***acceptance tests***
+~~~
+
+# windows-line-endings
+The text of `empty-sections` with Windows line endings (CR LF) gives the same result.
+
+***acceptance tests***

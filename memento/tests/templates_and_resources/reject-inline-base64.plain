@@ -1,0 +1,17 @@
+---
+module: templates_and_resources
+func_id: reject-inline-base64
+---
+
+***conformance tests***
+
+# short-run-is-accepted
+A module whose functionality body holds a run of 8191 times the letter `A` is parsed without an error.
+
+***acceptance tests***
+
+# long-run-is-rejected
+A module whose functionality body holds a run of 8192 times the letter `A` fails with `UnsupportedBase64Content`.
+
+# data-uri-image
+A module whose functionality body holds `data:image/png;base64,` followed by 10000 times the letter `A` fails with `UnsupportedBase64Content`.
