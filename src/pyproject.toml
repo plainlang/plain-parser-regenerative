@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plain-parser"
+version = "1.0.0"
+description = "Parser for ***plain specification files."
+requires-python = ">=3.11"
+dependencies = [
+    "python-liquid2>=0.3.0",
+    "mistletoe>=1.3.0",
+    "python-frontmatter>=1.0.0",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+plain-parser = "plain_parser.cli:main"
+
+[tool.setuptools]
+packages = ["plain_parser"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
