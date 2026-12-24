@@ -1,0 +1,5 @@
+{
+  "format_version": 2,
+  "message": "Plain syntax error: Syntax error at line 10 in module 'func_id_invalid': Invalid func-id (`Add Task 2`). A func-id is lowercase letters and digits, with single hyphens between them.",
+  "type": "PlainSyntaxError"
+}

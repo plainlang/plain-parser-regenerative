@@ -1,0 +1,96 @@
+{
+  "format_version": 2,
+  "modules": [
+    {
+      "module": "task_manager_with_reference_links",
+      "tree": {
+        "definitions": [
+          {
+            "markdown": "- :App: implements a task manager application."
+          },
+          {
+            "markdown": "- :User: is the user of :App:."
+          },
+          {
+            "markdown": "- :Task: describes an activity that needs to be done by :User:. :Task: has the following attributes\n  - Name - a short description of The Task. This is a required attribute. The name must be at least 3 characters long.\n  - Notes - additional details about The Task\n  - Due Date - optional date by which The User is supposed to complete :Task:."
+          },
+          {
+            "markdown": "- :TaskList: is a list of :Task: items.\n  - Initially :TaskList: should be empty."
+          }
+        ],
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "implement-the-entry-point-for",
+            "linked_resources": [],
+            "markdown": "Implement the entry point for :App:."
+          },
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "show-tasklist-the-details-of",
+            "linked_resources": [
+              {
+                "target": "task_list_ui_specification.yaml",
+                "text": "task_list_ui_specification.yaml"
+              }
+            ],
+            "markdown": "Show :TaskList:. The details of the user interface are provided in the file `[resource]task_list_ui_specification.yaml`."
+          },
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "user-should-be-able-to",
+            "linked_resources": [
+              {
+                "target": "add_new_task_modal_specification.yaml",
+                "text": "add_new_task_modal_specification.yaml"
+              }
+            ],
+            "markdown": ":User: should be able to add :Task:. Only valid :Task: items can be added. The details of the user interface are provided in the file `[resource]add_new_task_modal_specification.yaml`."
+          },
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "user-should-be-able-to-2",
+            "linked_resources": [],
+            "markdown": ":User: should be able to delete :Task:."
+          },
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "user-should-be-able-to-3",
+            "linked_resources": [],
+            "markdown": ":User: should be able to edit :Task:."
+          },
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "user-should-be-able-to-4",
+            "linked_resources": [],
+            "markdown": ":User: should be able to mark :Task: as completed."
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- Implementation should be written in TypeScript, using React as a web framework."
+          },
+          {
+            "markdown": "- Please note that :App: will be executed using npm."
+          }
+        ],
+        "test reqs": [
+          {
+            "markdown": "- End-to-end tests should be written in TypeScript, using Cypress as the end-to-end testing framework."
+          }
+        ]
+      }
+    }
+  ],
+  "resources": {
+    "add_new_task_modal_specification.yaml": "add_new_task_modal_specification.yaml",
+    "task_list_ui_specification.yaml": "task_list_ui_specification.yaml"
+  },
+  "test_plain_files": {}
+}

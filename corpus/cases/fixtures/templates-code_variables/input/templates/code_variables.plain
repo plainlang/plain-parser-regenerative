@@ -1,0 +1,11 @@
+***definitions***
+
+- :concept: is a concept.
+
+***implementation reqs***
+- First implementation requirement.
+- Second implementation requirement.
+
+***functional specs***
+# implement
+Implement {% include "implement.plain", variable_name: "nice" %}

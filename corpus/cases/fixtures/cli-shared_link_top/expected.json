@@ -1,0 +1,57 @@
+{
+  "format_version": 2,
+  "modules": [
+    {
+      "module": "shared_link_helper",
+      "tree": {
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "a-functionality-see-the-notes",
+            "linked_resources": [
+              {
+                "target": "notes.md",
+                "text": "the notes"
+              }
+            ],
+            "markdown": "A functionality. See `[resource]the notes`."
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- A req."
+          }
+        ]
+      }
+    },
+    {
+      "module": "shared_link_top",
+      "tree": {
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "a-functionality-also-the-notes",
+            "linked_resources": [
+              {
+                "target": "notes.md",
+                "text": "the notes"
+              }
+            ],
+            "markdown": "A functionality. Also `[resource]the notes`."
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- A req."
+          }
+        ]
+      }
+    }
+  ],
+  "resources": {
+    "notes.md": "notes.md"
+  },
+  "test_plain_files": {}
+}

@@ -1,0 +1,40 @@
+{
+  "format_version": 2,
+  "modules": [
+    {
+      "module": "code_variables",
+      "tree": {
+        "definitions": [
+          {
+            "markdown": "- :concept: is a concept."
+          }
+        ],
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "code_variables": [
+              {
+                "name": "variable_name",
+                "value": "nice"
+              }
+            ],
+            "conformance_tests": [],
+            "id": "implement",
+            "linked_resources": [],
+            "markdown": "Implement something nice and useful\n  - the nice thing should be really {{ variable_name }}\n  - the useful thing should be really useful"
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- First implementation requirement."
+          },
+          {
+            "markdown": "- Second implementation requirement."
+          }
+        ]
+      }
+    }
+  ],
+  "resources": {},
+  "test_plain_files": {}
+}

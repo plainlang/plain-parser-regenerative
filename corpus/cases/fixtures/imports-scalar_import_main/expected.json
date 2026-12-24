@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "modules": [
+    {
+      "module": "scalar_import_main",
+      "tree": {
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "main",
+            "linked_resources": [],
+            "markdown": "Display \"hello, world\""
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- A requirement from the imported module."
+          },
+          {
+            "markdown": "- The main executable file should be called \"hello_world.py\"."
+          }
+        ]
+      }
+    }
+  ],
+  "resources": {},
+  "test_plain_files": {}
+}

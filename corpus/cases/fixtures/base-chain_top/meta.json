@@ -1,0 +1,18 @@
+{
+  "entry": "base/chain_top.plain",
+  "template_dir": null,
+  "source": {
+    "repo": "https://github.com/plainlang/plain-parser.git",
+    "ref": "d02388a66cd07a5cd54fa6820ed60edf00099955",
+    "root": "tests/data",
+    "files": [
+      "base/chain_base.plain",
+      "base/chain_middle.plain",
+      "base/chain_top.plain"
+    ]
+  },
+  "tags": [
+    "fixtures",
+    "base"
+  ]
+}

@@ -1,0 +1,17 @@
+---
+base:
+  - normal_base_common
+---
+
+***definitions***
+
+- :App: is a web application.
+
+***implementation reqs***
+
+- An implementation requirement.
+
+***functional specs***
+
+# implement-the-entry-point-for
+Implement the entry point for :App:.

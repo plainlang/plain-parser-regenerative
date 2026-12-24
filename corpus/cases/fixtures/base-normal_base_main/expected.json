@@ -1,0 +1,101 @@
+{
+  "format_version": 2,
+  "modules": [
+    {
+      "module": "normal_base_common",
+      "tree": {
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "a-base-functionality",
+            "linked_resources": [],
+            "markdown": "A base functionality."
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- Base implementation requirement."
+          }
+        ]
+      }
+    },
+    {
+      "module": "normal_base_1",
+      "tree": {
+        "definitions": [
+          {
+            "markdown": "- :App: is a web application."
+          }
+        ],
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "implement-the-entry-point-for",
+            "linked_resources": [],
+            "markdown": "Implement the entry point for :App:."
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- An implementation requirement."
+          }
+        ]
+      }
+    },
+    {
+      "module": "normal_base_2",
+      "tree": {
+        "definitions": [
+          {
+            "markdown": "- :User: is the end-user of the application."
+          }
+        ],
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "user-should-be-able-to",
+            "linked_resources": [],
+            "markdown": ":User: should be able to log in using their email and password."
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- An implementation requirement."
+          }
+        ]
+      }
+    },
+    {
+      "module": "normal_base_main",
+      "tree": {
+        "definitions": [
+          {
+            "markdown": "- :App: is a console application."
+          },
+          {
+            "markdown": "- :MainExecutableFile: is the main executable code file of :App:."
+          }
+        ],
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "display-hello-world",
+            "linked_resources": [],
+            "markdown": "Display \"hello, world\""
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- :MainExecutableFile: of :App: should be called \"hello_world.py\"."
+          }
+        ]
+      }
+    }
+  ],
+  "resources": {},
+  "test_plain_files": {}
+}

@@ -1,0 +1,17 @@
+---
+base:
+  - normal_base_1
+---
+
+***definitions***
+
+- :User: is the end-user of the application.
+
+***implementation reqs***
+
+- An implementation requirement.
+
+***functional specs***
+
+# user-should-be-able-to
+:User: should be able to log in using their email and password.
