@@ -1,0 +1,23 @@
+---
+module: test_plain_files
+func_id: require-test-plain-files
+---
+
+***conformance tests***
+
+# every-functionality-has-a-file
+With :TodoSample: and :AddTaskSample:, the file `tests/todo/list-tasks.plain` names the functionality `list-tasks` of `todo` and has two empty sections. :ParseProject: with the flag succeeds.
+
+# flag-is-off
+:ParseProject: on :TodoSample: with :AddTaskSample: and without the flag succeeds.
+
+***acceptance tests***
+
+# functionality-without-a-file
+:ParseProject: on :TodoSample: with :AddTaskSample: and with the flag fails with `MissingTestPlainFileError`. The message holds `todo:list-tasks`.
+
+# no-tests-folder
+:ParseProject: on :TodoSample: with the flag and an empty list of tests folders fails with `MissingTestPlainFileError`.
+
+# base-module-without-a-file
+`app.plain` has `base: [todo]`, and the two functionalities of :TodoSample: each have a test plain file. The functionality `do-it` of `app` has none. :ParseProject: on `app.plain` with the flag fails with `MissingTestPlainFileError`, and the message holds `app:do-it`.

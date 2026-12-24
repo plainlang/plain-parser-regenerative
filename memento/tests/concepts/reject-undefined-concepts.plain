@@ -1,0 +1,23 @@
+---
+module: concepts
+func_id: reject-undefined-concepts
+---
+
+***conformance tests***
+
+# predefined-concepts-need-no-definition
+A module without definitions, whose functionality body uses the concepts `Implementation` and `UnitTests`, is parsed without an error.
+
+# defined-concepts-are-accepted
+:ParseModule: on :TodoSample:, which uses its two concepts in the definitions and in the functionalities, succeeds.
+
+***acceptance tests***
+
+# undefined-in-a-functionality
+A module without definitions, whose functionality body uses the concepts `Task` and `Order`, fails with `PlainSyntaxError`. The message holds both tokens.
+
+# undefined-in-implementation-reqs
+A module without definitions, with an implementation req that uses the concept `Python`, fails with `PlainSyntaxError`.
+
+# undefined-in-a-definition
+A module whose only definition defines the concept `Task` and uses the concept `Owner` in its text fails with `PlainSyntaxError`.

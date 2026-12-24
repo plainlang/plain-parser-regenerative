@@ -1,0 +1,59 @@
+---
+description: Liquid templates, included templates, code variables and linked files.
+base:
+  - concepts
+imports:
+  - plain_language
+  - python_stack
+---
+
+> The specs are inside a Liquid raw block, so that the Liquid examples stay as written.
+
+{% raw %}
+***functional specs***
+
+# render-liquid-templates
+The text of a :ModuleFile: is rendered with Liquid before its sections are read: variables, `assign`, conditions and loops.
+- A Liquid syntax error fails with `PlainSyntaxError`. The message holds the :ModuleName:.
+- A variable without a value fails.
+
+# include-templates
+The tag `{% include "<file>", <name>: "<value>" %}` is replaced by the text of the template file `<file>` from :SearchDirs:.
+- Each `<name>` is a variable in the template, with `<value>` as its value. A tag has zero or more of them.
+- Each line of the template after its first line gets the indentation of the tag, so a template can add nested items to a list item.
+- A tag in a comment line is not replaced.
+- A template file that is in none of :SearchDirs: fails. The message holds the file name.
+
+# keep-code-variables
+The filter `code_variable` on a variable of an included template, `{{ <name> | code_variable }}`, keeps the variable as a placeholder.
+- The `markdown` of the entry holds `{{ <name> }}` in place of the value.
+- The entry has `code_variables`: one `{"name": <name>, "value": <value>}` per placeholder. An entry without placeholders has no such key.
+
+# reject-prohibited-characters
+The filter `prohibited_chars` on a variable of an included template, `{{ <name> | prohibited_chars: "<chars>" }}`, gives the value of the variable.
+- A value that holds one of the characters in `<chars>` fails with `InvalidLiquidVariableName`.
+
+# record-linked-resources
+Each :LinkedResource: of a :Section: item or a :Functionality: body is recorded in the `linked_resources` of its entry, as `text` and `target`, in the order of the links.
+- In `markdown`, the link is replaced by `[resource]<text>` in backticks.
+- The target is a path relative to :SearchDirs:. The first directory that holds it as a file wins; a directory with that name is skipped.
+- An entry of a list :Section: without links has no `linked_resources` key.
+
+# reject-invalid-links
+These links fail with `PlainSyntaxError`: a URL, an absolute path, a target that is not a file in any of :SearchDirs:, a link without text, a target with the extension `.plain`, and the inline image syntax `![text](target)`.
+- The message for a target that is not found lists :SearchDirs:.
+
+# reject-inline-base64
+A :ModuleFile: that holds a :Base64Blob: fails with `UnsupportedBase64Content`.
+
+# load-linked-text-files
+:LoadLinkedFiles: returns the content of a linked text file as text.
+- A file that is not UTF-8 text fails with `UnsupportedResourceType`.
+- A text file that holds a :Base64Blob: fails with `UnsupportedBase64Content`.
+- A target that is not a file in any of :SearchDirs: fails.
+
+# load-linked-images
+:LoadLinkedFiles: returns a linked file with the extension `.png`, `.jpg` or `.jpeg`, in any letter case, as an image: its MIME type (`image/png` or `image/jpeg`) and its bytes.
+- These fail with `UnsupportedImage`: an image of more than 3.5 MiB (3670016 bytes), an image that does not start with the signature of its type, and a file with the extension `.svg`.
+- `UnsupportedImage` is a kind of `UnsupportedResourceType`.
+{% endraw %}

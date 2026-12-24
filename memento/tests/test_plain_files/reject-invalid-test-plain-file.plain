@@ -1,0 +1,46 @@
+---
+module: test_plain_files
+func_id: reject-invalid-test-plain-file
+---
+
+***conformance tests***
+
+> add conformance test scenarios here
+
+***acceptance tests***
+
+# extra-frontmatter-key
+A test plain file with the frontmatter keys `module`, `func_id` and `owner` fails with `PlainSyntaxError`. With the file name `tests/todo/add-task.plain`, the message holds `tests/todo/add-task.plain`.
+
+# missing-func-id-key
+A test plain file whose frontmatter has only the key `module` fails with `PlainSyntaxError`.
+
+# no-frontmatter
+A test plain file that starts with the marker line of `conformance tests`, without frontmatter, fails with `PlainSyntaxError`.
+
+# missing-acceptance-section
+A test plain file with only the `conformance tests` section fails with `PlainSyntaxError`.
+
+# sections-in-the-wrong-order
+A test plain file with the `acceptance tests` marker line before the `conformance tests` marker line fails with `PlainSyntaxError`.
+
+# section-twice
+A test plain file with two `conformance tests` marker lines fails with `PlainSyntaxError`.
+
+# unknown-section
+A test plain file with a marker line for a section named `other tests` fails with `PlainSyntaxError`.
+
+# content-before-the-first-section
+A test plain file with the line `Some text.` between the frontmatter and the first marker line fails with `PlainSyntaxError`.
+
+# content-before-the-first-scenario
+A test plain file with the line `Some text.` directly under the `conformance tests` marker line fails with `PlainSyntaxError`.
+
+# invalid-scenario-id
+A test plain file with a scenario heading whose id is `Add Task` fails with `PlainSyntaxError`.
+
+# scenario-id-in-both-sections
+A test plain file with the scenario `add-task` in the `conformance tests` section and a scenario `add-task` in the `acceptance tests` section fails with `PlainSyntaxError`.
+
+# scenario-without-text
+A test plain file where the heading of the scenario `first-one` is directly followed by the heading of the scenario `second-one` fails with `PlainSyntaxError`.

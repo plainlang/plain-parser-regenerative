@@ -1,0 +1,5 @@
+{
+  "format_version": 2,
+  "message": "Module does not exist (require_that_does_not_exist).",
+  "type": "ModuleDoesNotExistError"
+}

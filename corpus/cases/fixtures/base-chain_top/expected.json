@@ -1,0 +1,64 @@
+{
+  "format_version": 2,
+  "modules": [
+    {
+      "module": "chain_base",
+      "tree": {
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "a-base-functionality",
+            "linked_resources": [],
+            "markdown": "A base functionality."
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- Base implementation requirement."
+          }
+        ]
+      }
+    },
+    {
+      "module": "chain_middle",
+      "tree": {
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "a-middle-functionality",
+            "linked_resources": [],
+            "markdown": "A middle functionality."
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- Middle implementation requirement."
+          }
+        ]
+      }
+    },
+    {
+      "module": "chain_top",
+      "tree": {
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "a-top-functionality",
+            "linked_resources": [],
+            "markdown": "A top functionality."
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- Top implementation requirement."
+          }
+        ]
+      }
+    }
+  ],
+  "resources": {},
+  "test_plain_files": {}
+}

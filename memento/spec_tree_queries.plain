@@ -1,0 +1,55 @@
+---
+description: Operations that read a spec tree, such as func-id navigation, the specifications of one functionality, linked resources and hashes.
+base:
+  - test_plain_files
+imports:
+  - plain_language
+  - python_stack
+---
+
+> The specs are inside a Liquid raw block, so that the placeholder example stays as written.
+
+{% raw %}
+***functional specs***
+
+# navigate-func-ids
+These :TreeQuery: operations read the :FuncId: values of the functionalities of a :SpecTree:, in file order.
+- `func-ids` gives all of them.
+- `first-func-id` gives the first one, or no value for a tree without functionalities.
+- `next-func-id` gives the one after a given :FuncId:, or no value after the last one.
+- `previous-func-id` gives the one before a given :FuncId:, or no value before the first one.
+- `func-ids-before` gives all that come before a given :FuncId:.
+- `next-func-id` and `previous-func-id` fail for a :FuncId: that the tree does not have.
+
+# select-func-id-range
+The :TreeQuery: `func-id-range` takes a start :FuncId: and an optional end :FuncId:, and gives the func-ids from the start through the end, both included. Without an end, the range goes through the last one.
+- A start or an end that the tree does not have fails with `InvalidFridArgument`.
+- A start that comes after the end fails with `InvalidFridArgument`.
+
+# check-func-id-syntax
+The operation `is-func-id` tells if a text is a :FuncId:.
+
+# detect-acceptance-tests
+The :TreeQuery: `has-acceptance-tests` tells if at least one :Functionality: of the tree has an acceptance :Scenario:.
+
+# get-specifications-for-functionality
+The :TreeQuery: `specifications-for` takes a :FuncId: and gives the texts that specify that :Functionality:, under six keys.
+- `definitions`, `implementation reqs` and `test reqs`: the `markdown` of every entry of that :Section:, or an empty list.
+- `functional specs`: the `markdown` of each :Functionality: from the first one through the given one.
+- `conformance_tests` and `acceptance_tests`: the scenarios of the given :Functionality:, each as `id` and `text`.
+- It also gives the code variables of these texts as a map from name to value, or no value when there are none.
+- In the texts, each placeholder `{{ <name> }}` is replaced by the value of its code variable. On request the placeholders are kept.
+- A :FuncId: that the tree does not have fails.
+- A code variable that has two different values in these texts fails.
+
+# collect-linked-resources
+The :TreeQuery: `collect-linked-resources` adds the linked resources of a tree to a given list and orders the list by `text`. Each one is in the list once, with `text`, `target` and `sections`: the names of the sections that link it.
+- A list of :Section: names limits the sections that are read.
+- With a :FuncId:, the functionalities are read from the first one through the given one, and the result tells if the given one was reached.
+- On request, the links of the scenarios are added: of every :Functionality:, or with a :FuncId: of that one only. Their section name is `functional specs`.
+- These fail: a :FuncId: that the tree does not have, one `text` with two targets, and one `target` with two texts.
+
+# hash-specifications
+The operation `hash-text` gives the SHA-256 hash of the UTF-8 bytes of a text, as 64 lowercase hexadecimal characters.
+- The operation `hash-value` takes a JSON value and gives the `hash-text` of its JSON text. Equal values give equal hashes.
+{% endraw %}

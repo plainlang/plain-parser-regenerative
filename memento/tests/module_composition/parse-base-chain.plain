@@ -1,0 +1,38 @@
+---
+module: module_composition
+func_id: parse-base-chain
+---
+
+***conformance tests***
+
+# base-names-are-returned
+`service.plain` has `base: [core]` and `core.plain` has no frontmatter. :ParseModule: on `service.plain` returns the list of base module names `["core"]`.
+
+# single-name
+`service.plain` with `base: core` returns the list of base module names `["core"]`.
+
+# base-items-are-not-added
+`core.plain` has the test req `- Use pytest.`. `service.plain` has `base: [core]` and no test reqs. The tree of `service` has no `test reqs` key.
+
+# two-modules-share-a-base
+`core.plain` has no frontmatter. `service.plain` and `worker.plain` each have `base: [core]`. :ParseModule: succeeds on `service.plain` and on `worker.plain`.
+
+***acceptance tests***
+
+# missing-base-module
+`service.plain` with `base: [missing]`, where no file `missing.plain` exists, fails with `ModuleDoesNotExistError`.
+
+# base-module-without-functional-specs
+`core.plain` holds only the implementation req `- Use Python.`. `service.plain` with `base: [core]` fails with `MissingFunctionalitiesError`.
+
+# invalid-base-module
+The functionality body of `core.plain` uses the concept `Ghost`, which is not defined. `service.plain` with `base: [core]` fails with `PlainSyntaxError`.
+
+# base-cycle
+`one.plain` has `base: [two]` and `two.plain` has `base: [one]`. :ParseModule: on `one.plain` fails with `PlainSyntaxError`.
+
+# two-independent-base-modules
+`core.plain` and `other.plain` have no frontmatter. `service.plain` with the key `base` listing `core`, `other` fails with `PlainSyntaxError`.
+
+# implementation-reqs-of-the-base-do-not-count
+`core.plain` is complete. `service.plain` holds only the key `base: [core]` and one functionality. :ParseModule: on `service.plain` fails with `PlainSyntaxError`.

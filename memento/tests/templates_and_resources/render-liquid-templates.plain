@@ -1,0 +1,38 @@
+---
+module: templates_and_resources
+func_id: render-liquid-templates
+---
+
+> The scenarios are inside a Liquid raw block, so that the Liquid examples stay as written.
+
+{% raw %}
+***conformance tests***
+
+# assigned-variable-and-condition
+:ParseModule: on `app.plain` with the content below returns two functionalities: `create-widget` with the `markdown` `A widget has up to 3 tags.`, and `list-tags` with the `markdown` `The tags of a widget are listed.`.
+
+~~~
+{% assign max_tags = 3 %}
+***implementation reqs***
+
+- Use Python.
+
+***functional specs***
+
+# create-widget
+A widget has up to {{ max_tags }} tags.
+{% if max_tags > 1 %}
+
+# list-tags
+The tags of a widget are listed.
+{% endif %}
+~~~
+
+***acceptance tests***
+
+# liquid-syntax-error
+A module `invoices.plain` whose functionality body is `Up to {{ max_tags tags.` (the output tag is not closed) fails with `PlainSyntaxError`. The message holds `invoices`.
+
+# variable-without-value
+A module whose functionality body is `Up to {{ max_tags }} tags.`, with no value for `max_tags`, fails.
+{% endraw %}

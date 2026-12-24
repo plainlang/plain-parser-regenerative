@@ -1,0 +1,26 @@
+---
+module: plain_parser
+func_id: require-test-plain-files-for-conformance-tests
+---
+
+***conformance tests***
+
+# every-functionality-has-a-test-plain-file
+With :TodoSample: and :AddTaskSample:, the file `tests/todo/list-tasks.plain` names the functionality `list-tasks` of `todo` and has two empty sections. `config.yaml` holds `conformance-tests-script: run_tests.sh` and `tests-folder: tests`. `plain-parser check todo.plain` exits with code 0.
+
+# no-conformance-tests-script
+With :TodoSample: and :AddTaskSample:, `config.yaml` holds only `tests-folder: tests`. `plain-parser check todo.plain` exits with code 0.
+
+# tests-folder-from-the-option
+The layout of `every-functionality-has-a-test-plain-file`, with only `conformance-tests-script: run_tests.sh` in `config.yaml`. `plain-parser check todo.plain --tests-folder tests` exits with code 0.
+
+***acceptance tests***
+
+# functionality-without-a-test-plain-file
+With :TodoSample: and :AddTaskSample:, `config.yaml` holds `conformance-tests-script: run_tests.sh` and `tests-folder: tests`. `plain-parser check todo.plain` exits with code 1, and standard error holds `todo:list-tasks`.
+
+# parse-reports-the-error-kind
+In the same layout, `plain-parser parse todo.plain` exits with code 1, and `type` in its output is `MissingTestPlainFileError`.
+
+# no-tests-folder
+With :TodoSample:, `config.yaml` holds only `conformance_tests_script: run_tests.sh`. `plain-parser check todo.plain` exits with code 2 and prints a message to standard error.

@@ -1,0 +1,35 @@
+---
+module: module_structure
+func_id: read-list-sections
+---
+
+***conformance tests***
+
+# all-list-sections
+:ParseModule: on :TodoSample: returns a tree with all three list sections.
+- `definitions` has two entries.
+- `implementation reqs` has one entry, with the `markdown` `- Use Python.`.
+- `test reqs` has one entry, with the `markdown` `- Use pytest.`.
+
+# absent-sections-are-not-in-the-tree
+:ParseModule: on a module with only the `implementation reqs` and `functional specs` sections returns a tree without the keys `definitions` and `test reqs`.
+
+# test-reqs-before-implementation-reqs
+:ParseModule: on a module with the sections in the order `test reqs`, `implementation reqs`, `functional specs` succeeds.
+
+***acceptance tests***
+
+# unknown-section-name
+A module with the marker line `***notes***` fails with `PlainSyntaxError`.
+
+# duplicate-section
+A module with two `implementation reqs` marker lines fails with `PlainSyntaxError`.
+
+# definitions-not-first
+A module with the `definitions` section after the `implementation reqs` section fails with `PlainSyntaxError`.
+
+# content-before-the-first-marker
+A module whose first line is `- Use Python.`, before any marker line, fails with `PlainSyntaxError`.
+
+# paragraph-in-a-list-section
+A module with the line `Use Python.` (no `- `) directly under the `implementation reqs` marker fails with `PlainSyntaxError`.

@@ -1,0 +1,31 @@
+---
+module: module_structure
+func_id: report-error-location
+---
+
+***conformance tests***
+
+# windows-line-endings-give-the-same-tree
+A complete module saved with Windows line endings (CR LF) gives the same tree as the same module saved with Unix line endings (LF).
+
+***acceptance tests***
+
+# line-number-counts-the-frontmatter
+:ParseModule: on `app.plain` with the content below fails with `PlainSyntaxError`. The message holds `app` and `line 10`.
+
+~~~
+---
+description: A sample module.
+---
+***implementation reqs***
+
+- Use Python.
+
+***functional specs***
+
+# Bad_Id
+A task can be added.
+~~~
+
+# line-number-with-windows-line-endings
+The file of `line-number-counts-the-frontmatter`, saved with Windows line endings, fails with a message that holds `line 10`.

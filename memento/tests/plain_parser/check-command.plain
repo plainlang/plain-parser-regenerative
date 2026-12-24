@@ -1,0 +1,41 @@
+---
+module: plain_parser
+func_id: check-command
+---
+
+***conformance tests***
+
+# valid-module
+With :TodoSample: in the working directory, `plain-parser check todo.plain` prints the one line `todo.plain: OK` to standard output, prints nothing to standard error, and exits with code 0.
+
+# path-as-given
+With :TodoSample: in the subfolder `specs` of the working directory, `plain-parser check ./specs/todo.plain` prints `./specs/todo.plain: OK` and exits with code 0.
+
+# module-with-a-base-chain
+`core.plain` has no frontmatter and `app.plain` has `base: [core]`. `plain-parser check app.plain` exits with code 0.
+
+# linked-text-file-and-image
+`app.plain` links `notes.md`, a text file, and `mockup.png`, which is :PngSample:. `plain-parser check app.plain` exits with code 0.
+
+***acceptance tests***
+
+# invalid-module
+`app.plain` holds only the implementation req `- Use Python.`. `plain-parser check app.plain` prints nothing to standard output, prints one message that starts with `Error: ` to standard error, and exits with code 1.
+
+# missing-file
+`plain-parser check missing.plain`, where no such file exists, exits with code 1 and prints a message that starts with `Error: ` to standard error.
+
+# invalid-base-module
+`core.plain` holds only the implementation req `- Use Python.`, and `app.plain` has `base: [core]`. `plain-parser check app.plain` exits with code 1.
+
+# binary-linked-file
+`app.plain` links `data.bin`, which is :BinarySample:. `plain-parser check app.plain` exits with code 1, and standard error holds `data.bin`.
+
+# svg-linked-file
+`app.plain` links `logo.svg`, a file that holds `<svg xmlns="http://www.w3.org/2000/svg"/>`. `plain-parser check app.plain` exits with code 1.
+
+# linked-text-file-with-base64
+`app.plain` links `image.txt`, a file with 8192 times the letter `A`. `plain-parser check app.plain` exits with code 1.
+
+# binary-file-linked-from-a-scenario
+With :TodoSample: and :AddTaskSample:, the scenario `add-first-task` gets the added line `See [the data](data.bin).`, and `data.bin` is :BinarySample:. `plain-parser check todo.plain --tests-folder tests` exits with code 1.

@@ -1,0 +1,22 @@
+---
+module: module_composition
+func_id: reject-invalid-imports
+---
+
+***conformance tests***
+
+> add conformance test scenarios here
+
+***acceptance tests***
+
+# missing-imported-module
+`app.plain` with `imports: [missing]`, where no file `missing.plain` exists, fails with `ModuleDoesNotExistError`.
+
+# import-cycle
+`one.plain` has `imports: [two]` and `two.plain` has `imports: [one]`. `app.plain` with `imports: [one]` fails with `PlainSyntaxError`.
+
+# imported-module-with-functionalities
+`common.plain` holds the implementation req `- Use Python.` and the functionality `do-it`. `app.plain` with `imports: [common]` fails with `ImportedModuleWithFunctionalitiesError`.
+
+# concept-defined-in-both-modules
+The imported module `common.plain` defines the concept `Money`. `app.plain` has `imports: [common]` and defines the concept `Money` too. :ParseModule: on `app.plain` fails with `PlainSyntaxError`.

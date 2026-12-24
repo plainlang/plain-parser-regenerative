@@ -1,0 +1,61 @@
+---
+module: module_structure
+func_id: parse-module
+---
+
+***conformance tests***
+
+# minimal-module
+:ParseModule: on `app.plain` with the content below returns the module name `app`, an empty list of base module names, and a tree with two keys.
+- `implementation reqs` is one entry with only the key `markdown`, with the value `- Use Python.`.
+- `functional specs` is one entry with `id` `say-hello`, `markdown` `The app prints hello.`, and empty lists for `linked_resources`, `conformance_tests` and `acceptance_tests`.
+
+~~~
+***implementation reqs***
+
+- Use Python.
+
+***functional specs***
+
+# say-hello
+The app prints hello.
+~~~
+
+# file-order-and-nested-items
+:ParseModule: on `app.plain` with the content below returns a tree in file order.
+- `implementation reqs` has two entries. The `markdown` of the first is the two lines `- Use Python.` and `  - Use pip.`. The `markdown` of the second is `- Use pytest.`.
+- The `id` values of `functional specs` are `add-task`, then `list-tasks`.
+
+~~~
+***implementation reqs***
+
+- Use Python.
+  - Use pip.
+
+- Use pytest.
+
+***functional specs***
+
+# add-task
+A task can be added.
+
+# list-tasks
+Every task is listed.
+~~~
+
+# module-in-a-subfolder
+:ParseModule: on the file name `billing/invoices.plain`, for a module in the subfolder `billing` of the search directory, returns the module name `billing/invoices`.
+
+# first-search-directory-wins
+Two search directories hold `app.plain`: in the first its only functionality is `first-one`, in the second `second-one`. :ParseModule: on `app.plain` returns a tree whose only functionality is `first-one`.
+
+# later-search-directory-is-used
+Only the second of two search directories holds `app.plain`. :ParseModule: on `app.plain` returns the module name `app`.
+
+***acceptance tests***
+
+# wrong-extension
+:ParseModule: on the file name `app.txt` fails with `PlainSyntaxError`.
+
+# missing-module
+:ParseModule: on `missing.plain`, which is in no search directory, fails with `ModuleDoesNotExistError`.

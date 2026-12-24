@@ -1,0 +1,18 @@
+---
+module: todo
+func_id: add-task
+---
+
+***conformance tests***
+
+# add-first-task
+Adding a :Task: named "Buy milk" puts it in the :TaskList:.
+- It gets the id 1.
+
+# add-second-task
+The second :Task: gets the id 2.
+
+***acceptance tests***
+
+# add-without-name
+Adding a :Task: without a name fails.

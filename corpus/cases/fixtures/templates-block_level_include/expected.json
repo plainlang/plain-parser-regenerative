@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "modules": [
+    {
+      "module": "block_level_include",
+      "tree": {
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "display-hello-world",
+            "linked_resources": [],
+            "markdown": "Display \"hello, world\"\n  - Test Here's the hardest problem for you:\n    - How solve the hardest problem?"
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- You cannot solve the hardest problem."
+          },
+          {
+            "markdown": "- If you do, let me know."
+          }
+        ]
+      }
+    }
+  ],
+  "resources": {},
+  "test_plain_files": {}
+}

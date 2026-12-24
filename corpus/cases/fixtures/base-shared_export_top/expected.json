@@ -1,0 +1,79 @@
+{
+  "format_version": 2,
+  "modules": [
+    {
+      "module": "shared_export_base",
+      "tree": {
+        "definitions": [
+          {
+            "markdown": "- :KeyStore: holds encryption keys."
+          }
+        ],
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "keystore-stores-a-key",
+            "linked_resources": [],
+            "markdown": ":KeyStore: stores a key."
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- Base implementation requirement."
+          }
+        ]
+      }
+    },
+    {
+      "module": "shared_export_middle",
+      "tree": {
+        "definitions": [
+          {
+            "markdown": "- :KeyStore: holds encryption keys."
+          }
+        ],
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "a-middle-functionality",
+            "linked_resources": [],
+            "markdown": "A middle functionality."
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- The functions of :KeyStore: are used to obtain keys."
+          }
+        ]
+      }
+    },
+    {
+      "module": "shared_export_top",
+      "tree": {
+        "definitions": [
+          {
+            "markdown": "- :KeyStore: holds encryption keys."
+          }
+        ],
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "a-top-functionality",
+            "linked_resources": [],
+            "markdown": "A top functionality."
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- Keys are read through :KeyStore:."
+          }
+        ]
+      }
+    }
+  ],
+  "resources": {},
+  "test_plain_files": {}
+}

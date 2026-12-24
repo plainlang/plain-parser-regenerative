@@ -1,0 +1,34 @@
+---
+module: templates_and_resources
+func_id: include-templates
+---
+
+> The scenarios are inside a Liquid raw block, so that the Liquid examples stay as written.
+
+{% raw %}
+***conformance tests***
+
+# include-with-a-variable
+The file `stack.plain` holds the line `- Use {{ language }}.`. The `implementation reqs` section of `app.plain` holds only the line `{% include "stack.plain", language: "Python" %}`. :ParseModule: on `app.plain` returns one `implementation reqs` entry, with the `markdown` `- Use Python.`.
+
+# include-under-a-list-item
+The file `shared.plain` holds the two lines `- Use pip {{ version }}.` and `  - Pin the versions.`. `app.plain` has the `implementation reqs` section below. :ParseModule: returns one entry, whose `markdown` is the three lines `- Use Python.`, `  - Use pip 24.` and `    - Pin the versions.`.
+
+~~~
+***implementation reqs***
+
+- Use Python.
+  {% include "shared.plain", version: "24" %}
+~~~
+
+# include-from-a-later-search-directory
+`stack.plain` of `include-with-a-variable` is only in the second of two search directories, and `app.plain` in the first. :ParseModule: returns the same entry.
+
+# tag-in-a-comment-line
+A module with the comment line `> {% include "missing.plain" %}` as its last line, where no file `missing.plain` exists, is parsed without an error.
+
+***acceptance tests***
+
+# missing-template
+A module whose functionality body is `{% include "missing.plain" %}`, where no file `missing.plain` exists, fails. The message holds `missing.plain`.
+{% endraw %}

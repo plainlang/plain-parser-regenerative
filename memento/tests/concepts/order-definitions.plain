@@ -1,0 +1,17 @@
+---
+module: concepts
+func_id: order-definitions
+---
+
+***conformance tests***
+
+# used-concept-comes-first
+:ParseModule: on :TodoSample: returns `definitions` in this order: the definition of the concept `Task`, then the definition of the concept `TaskList`.
+
+# chain-of-three
+A module defines, in file order, the concept `C` (its text uses the concept `B`), the concept `B` (a nested item uses the concept `A`), and the concept `A`. :ParseModule: returns `definitions` in the order `A`, `B`, `C`.
+
+# definition-that-uses-its-own-concept
+A module whose only definition defines the concept `Task` and uses the concept `Task` again in its text is parsed without an error.
+
+***acceptance tests***

@@ -1,0 +1,26 @@
+---
+module: test_plain_files
+func_id: keep-code-fences-in-scenarios
+---
+
+***conformance tests***
+
+# fenced-lines-are-text
+A test plain file has one conformance scenario `show-file`, with the text below under its heading. :ParseTestFile: returns one conformance scenario, and its `text` holds all six lines.
+
+~~~
+The file is shown.
+```
+# not-a-heading
+***not a section***
+> not a comment
+```
+~~~
+
+# tilde-fence
+The same scenario, with `~~~` in place of each of its two backtick fence lines, gives one conformance scenario whose `text` holds the line `# not-a-heading`.
+
+***acceptance tests***
+
+# open-code-block
+A test plain file whose scenario `show-file` opens a code block with a fence line and never closes it fails with `PlainSyntaxError`.

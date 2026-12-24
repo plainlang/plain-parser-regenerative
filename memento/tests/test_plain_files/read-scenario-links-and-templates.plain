@@ -1,0 +1,24 @@
+---
+module: test_plain_files
+func_id: read-scenario-links-and-templates
+---
+
+> The scenarios are inside a Liquid raw block, so that the Liquid examples stay as written.
+
+{% raw %}
+***conformance tests***
+
+# link-in-a-scenario
+The search directory holds `notes.md`. A test plain file has the scenario `follow-notes` with the text `The steps of [the notes](notes.md) pass.`. :ParseTestFile: returns that scenario with the same `text` and with `linked_resources` `[{"text": "the notes", "target": "notes.md"}]`.
+
+# include-in-a-scenario
+The search directory holds `task.plain` with the text `a task named {{ name }}`. A test plain file has the scenario `add-named-task` with the text `Add {% include "task.plain", name: "Buy milk" %}.`. :ParseTestFile: returns that scenario with the `text` `Add a task named Buy milk.`.
+
+***acceptance tests***
+
+# link-to-a-missing-file
+A scenario with the text `See [the notes](missing.md).`, where no file `missing.md` exists, fails with `PlainSyntaxError`.
+
+# link-to-a-url
+A scenario with the text `See [the docs](https://example.com/docs).` fails with `PlainSyntaxError`.
+{% endraw %}

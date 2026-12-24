@@ -1,0 +1,35 @@
+---
+module: templates_and_resources
+func_id: load-linked-images
+---
+
+***conformance tests***
+
+# png-image
+:LoadLinkedFiles: with the target `mockup.png`, which is :PngSample:, returns an image with the MIME type `image/png` and the 108 bytes of the file.
+
+# jpeg-image-with-upper-case-extension
+The file `PHOTO.JPG` holds the bytes `FF D8 FF E0` followed by 100 zero bytes. :LoadLinkedFiles: with the target `PHOTO.JPG` returns an image with the MIME type `image/jpeg`.
+
+# image-at-the-size-limit
+A file `big.png` of exactly 3670016 bytes that starts with the PNG signature is returned as an image.
+
+# text-and-image-together
+:LoadLinkedFiles: with the targets `notes.md` (a text file) and `mockup.png` (:PngSample:) returns a map with the text under `notes.md` and an image under `mockup.png`.
+
+***acceptance tests***
+
+# image-over-the-size-limit
+A file `big.png` of 3670017 bytes that starts with the PNG signature fails with `UnsupportedImage`.
+
+# content-does-not-match-the-extension
+A file `mockup.png` that holds the text `not an image` fails with `UnsupportedImage`.
+
+# jpeg-content-in-a-png-file
+A file `mockup.png` that starts with the bytes `FF D8 FF` fails with `UnsupportedImage`.
+
+# svg-image
+A file `logo.svg` that holds `<svg xmlns="http://www.w3.org/2000/svg"/>` fails with `UnsupportedImage`.
+
+# unsupported-image-is-an-unsupported-resource-type
+The failure of `svg-image` is also reported as the kind `UnsupportedResourceType` to a caller that handles that kind.

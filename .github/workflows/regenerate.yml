@@ -1,6 +1,6 @@
 # Starts a regeneration of the spec of this repository, at the head of the selected branch.
 # The job asks GitHub for a signature and sends one request to the regeneration service.
-# A reviewer of the environment `regenerate` must approve each run.
+# If the environment `regenerate` has reviewers, one of them must approve each run.
 name: regenerate
 
 on:
@@ -10,7 +10,6 @@ on:
         description: Agent
         type: choice
         options:
-          - turri
           - pyro
         required: true
       from_scratch:

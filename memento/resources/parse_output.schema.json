@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "parse_output.schema.json",
+  "title": "Output of `plain-parser parse`",
+  "oneOf": [{ "$ref": "#/$defs/success" }, { "$ref": "#/$defs/error" }],
+  "$defs": {
+    "success": {
+      "type": "object",
+      "properties": {
+        "format_version": { "const": 2 },
+        "modules": {
+          "type": "array",
+          "description": "Every module of the base chain: deepest ancestor first, entry module last.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "module": { "type": "string", "description": "The module name." },
+              "tree": { "$ref": "spec_tree.schema.json" }
+            },
+            "required": ["module", "tree"],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "resources": {
+          "type": "object",
+          "description": "Link target as written -> path of the matched file, relative to the entry module's directory, with `/` as separator.",
+          "additionalProperties": { "type": "string" }
+        },
+        "test_plain_files": {
+          "type": "object",
+          "description": "Path of a bound test plain file, relative to the entry module's directory, with `/` as separator -> the functionality it binds to.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": { "module": { "type": "string" }, "func_id": { "type": "string" } },
+            "required": ["module", "func_id"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["format_version", "modules", "resources", "test_plain_files"],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "format_version": { "const": 2 },
+        "type": { "type": "string", "description": "The error kind, e.g. PlainSyntaxError." },
+        "message": { "type": "string" }
+      },
+      "required": ["format_version", "type", "message"],
+      "additionalProperties": false
+    }
+  }
+}

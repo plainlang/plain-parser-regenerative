@@ -1,0 +1,57 @@
+{
+  "format_version": 2,
+  "modules": [
+    {
+      "module": "topological_sort",
+      "tree": {
+        "definitions": [
+          {
+            "markdown": "- :Concept1: is a concept."
+          },
+          {
+            "markdown": "- :Concept2: is a concept that depends on the :Concept1: concept."
+          },
+          {
+            "markdown": "- :Concept3: is a concept that depends on both the :Concept1: and :Concept2: concepts."
+          }
+        ],
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "implement-the-concept1-concept",
+            "linked_resources": [],
+            "markdown": "Implement the :Concept1: concept."
+          },
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "implement-the-concept2-concept",
+            "linked_resources": [],
+            "markdown": "Implement the :Concept2: concept."
+          },
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "implement-the-concept3-concept",
+            "linked_resources": [],
+            "markdown": "Implement the :Concept3: concept."
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- The :Concept1: concept must be implemented."
+          },
+          {
+            "markdown": "- The :Concept2: concept must be implemented."
+          },
+          {
+            "markdown": "- The :Concept3: concept must be implemented."
+          }
+        ]
+      }
+    }
+  ],
+  "resources": {},
+  "test_plain_files": {}
+}

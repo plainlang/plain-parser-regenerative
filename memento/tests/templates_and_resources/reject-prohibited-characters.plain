@@ -1,0 +1,18 @@
+---
+module: templates_and_resources
+func_id: reject-prohibited-characters
+---
+
+> The scenarios are inside a Liquid raw block, so that the Liquid examples stay as written.
+
+{% raw %}
+***conformance tests***
+
+# allowed-value
+The file `output.plain` holds the text `named {{ file_name | prohibited_chars: "/." }}`. A functionality with the body `A file {% include "output.plain", file_name: "report" %}.` has the `markdown` `A file named report.`.
+
+***acceptance tests***
+
+# value-with-a-prohibited-character
+With the same `output.plain`, a functionality with the body `A file {% include "output.plain", file_name: "report.txt" %}.` fails with `InvalidLiquidVariableName`.
+{% endraw %}

@@ -1,0 +1,24 @@
+---
+module: module_structure
+func_id: reject-test-sections
+---
+
+***conformance tests***
+
+# marker-inside-a-sentence
+A module whose functionality body is the line ``Scenarios stand under `***acceptance tests***` in a test plain file.`` is parsed without an error.
+
+***acceptance tests***
+
+# acceptance-tests-section
+A complete module with the content below added at its end fails with `PlainSyntaxError`.
+
+~~~
+***acceptance tests***
+
+# first-test
+A task is added.
+~~~
+
+# conformance-tests-marker-in-a-body
+A module with the marker line of `conformance tests` (three stars, the name, three stars) on its own line inside a functionality body fails with `PlainSyntaxError`.

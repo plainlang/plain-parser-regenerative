@@ -1,0 +1,38 @@
+---
+module: plain_parser
+func_id: parse-command
+---
+
+***conformance tests***
+
+# valid-module
+With :TodoSample: in the working directory, `plain-parser parse todo.plain` exits with code 0 and prints nothing to standard error. Standard output is one JSON document with exactly the keys `format_version`, `modules`, `resources` and `test_plain_files`.
+- `format_version` is the number 2.
+- `modules` has one entry, with `module` `todo` and a `tree` that is equal to the tree :ParseModule: returns for :TodoSample:.
+- `resources` and `test_plain_files` are empty objects.
+
+# base-chain
+`core.plain` has no frontmatter and `app.plain` has `base: [core]`. In the output of `plain-parser parse app.plain`, `modules` has two entries, with `module` `core`, then `app`.
+
+# resources-map
+`app.plain` is in the working directory and links `notes.md` and `docs/guide.md`, which both exist. In the output of `plain-parser parse app.plain`, `resources` is `{"notes.md": "notes.md", "docs/guide.md": "docs/guide.md"}`.
+
+# binary-linked-file-is-accepted
+`app.plain` links `data.bin`, which is :BinarySample:. `plain-parser parse app.plain` exits with code 0, and `resources` is `{"data.bin": "data.bin"}`.
+
+# scenario-link-in-resources
+With :TodoSample: and :AddTaskSample:, the scenario `add-first-task` gets the added line `See [the cases](cases.md).`, and `cases.md` is next to `todo.plain`. In the output of `plain-parser parse todo.plain --tests-folder tests`, `resources` is `{"cases.md": "cases.md"}`.
+
+# non-ascii-text
+The functionality body of `app.plain` is `Pozdravi žabo.`. Standard output of `plain-parser parse app.plain`, decoded as UTF-8 and read as JSON, has that body as the `markdown` of the functionality.
+
+***acceptance tests***
+
+# invalid-module
+`app.plain` holds only the implementation req `- Use Python.`. `plain-parser parse app.plain` exits with code 1 and prints nothing to standard error. Standard output is one JSON document with exactly the keys `format_version`, `type` and `message`: `format_version` is 2, `type` is `MissingFunctionalitiesError`, and `message` is a text that is not empty.
+
+# syntax-error
+`app.plain` has a functionality heading with the id `Add_Task`. `plain-parser parse app.plain` exits with code 1, and `type` in its output is `PlainSyntaxError`.
+
+# same-message-as-check
+For `app.plain` of `invalid-module`, the `message` in the output of `parse` is equal to the text that `plain-parser check app.plain` prints to standard error after `Error: `, without the line break at its end.

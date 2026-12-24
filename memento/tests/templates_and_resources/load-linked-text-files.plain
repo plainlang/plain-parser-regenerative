@@ -1,0 +1,26 @@
+---
+module: templates_and_resources
+func_id: load-linked-text-files
+---
+
+***conformance tests***
+
+# text-file
+The search directory holds `notes.md` with the text `Keep it short.`. :LoadLinkedFiles: with one entry whose `target` is `notes.md` returns a map with the one key `notes.md` and the value `Keep it short.`.
+
+# file-in-a-later-search-directory
+Only the second of two search directories holds `notes.md`. :LoadLinkedFiles: with the target `notes.md` returns its text.
+
+# target-listed-twice
+:LoadLinkedFiles: with two entries that both have the `target` `notes.md` returns a map with one key.
+
+***acceptance tests***
+
+# binary-file
+:LoadLinkedFiles: with the target `data.bin`, which is :BinarySample:, fails with `UnsupportedResourceType`.
+
+# text-file-with-base64
+The file `image.txt` holds 8192 times the letter `A`. :LoadLinkedFiles: with the target `image.txt` fails with `UnsupportedBase64Content`.
+
+# missing-file
+:LoadLinkedFiles: with the target `missing.md`, where no such file exists, fails.

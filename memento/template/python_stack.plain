@@ -1,0 +1,47 @@
+---
+description: Python stack, unit tests and conformance tests of plain-parser.
+---
+
+***definitions***
+
+- :PythonApi: is the list of public Python names of :Implementation:, given in [python_api.md](resources/python_api.md).
+
+***implementation reqs***
+
+- :Implementation: is a Python package named `plain_parser` for Python 3.11 and later.
+
+- :Implementation: is installable with pip from a `pyproject.toml`, under the distribution name `plain-parser`.
+
+- :Implementation: uses `python-liquid2` for Liquid, `mistletoe` for markdown, `python-frontmatter` for frontmatter and `pyyaml` for YAML.
+
+- :Implementation: gives each operation and each :ErrorKind: the Python name that :PythonApi: lists for it.
+
+- :UnitTests: use pytest and live in the `tests` folder.
+
+- :UnitTests: are executed via the run script [run_unittests_python.sh](test_scripts/run_unittests_python.sh).
+
+***test reqs***
+
+- :ConformanceTests: use pytest.
+
+- :ConformanceTests: are executed via the run script [run_conformance_tests_python.sh](test_scripts/run_conformance_tests_python.sh).
+
+- :ConformanceTests: call :Implementation: only through :PythonApi: and through the `plain-parser` command.
+
+- :ConformanceTests: write the files a scenario describes into a new temporary directory, and use that directory as the only entry of :SearchDirs: in calls through :PythonApi:, unless the scenario says otherwise.
+
+- In a scenario, "the concept `X`" means the :ConceptToken: with the name `X`.
+
+- In a scenario, a module that is parsed, and each base module, has the implementation req `- Use Python.` when the scenario gives it no implementation req, and the functionality `do-it` when the scenario gives it no functionality. A functionality without a given body has the body `It works.`.
+
+- In a scenario, the word "only" limits the module or the section it is said of: nothing is added there. An imported module and a template hold only what the scenario states.
+
+- In a scenario, a file that "holds the text" has that text and no line break at the end.
+
+- In a scenario, a tests folder is given to :Implementation: as the path of that folder in the temporary directory.
+
+- A scenario that points to another scenario, e.g. "the same tree" or "`app.plain` of `<scenario-id>`", builds the files of that scenario again.
+
+- When a scenario says "fails" without an :ErrorKind:, :ConformanceTests: accept any error.
+
+- :ConformanceTests: check the :ErrorKind: of a failure and the facts a scenario states about the message, never the full message text.

@@ -1,0 +1,7 @@
+# The config file of the regeneration job. The regeneration service reads it at the commit to regenerate.
+spec: memento/plain_parser.plain
+template: memento/template
+tools:
+  python: "3.11.18"
+# After a regeneration with success, the service pushes the regenerated code to this folder.
+output: src

@@ -1,0 +1,36 @@
+---
+module: module_structure
+func_id: read-frontmatter
+---
+
+***conformance tests***
+
+# frontmatter-with-other-keys
+:ParseModule: on a module that starts with the frontmatter below returns the same tree as for the module without the frontmatter.
+
+~~~
+---
+description: A sample module.
+owner: team-a
+---
+~~~
+
+# explicit-empty-list
+A module with the frontmatter key `imports: []` is parsed like a module without that key.
+
+***acceptance tests***
+
+# invalid-yaml
+A module whose frontmatter is the single line `description: [unclosed` fails with `PlainSyntaxError`.
+
+# outdated-requires-key
+A module with the frontmatter key `requires: [core]` fails with `PlainSyntaxError`, and the message holds `base`.
+
+# outdated-import-key
+A module with the frontmatter key `import: [common]` fails with `PlainSyntaxError`, and the message holds `imports`.
+
+# key-without-value
+A module with the frontmatter line `imports:` and nothing after the colon fails with `PlainSyntaxError`.
+
+# empty-list-entry
+A module with the frontmatter key `base: [""]` fails with `PlainSyntaxError`.

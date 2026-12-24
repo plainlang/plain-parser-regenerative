@@ -1,0 +1,29 @@
+---
+module: module_composition
+func_id: import-modules
+---
+
+***conformance tests***
+
+# imported-entries-come-first
+The imported module `common.plain` holds a definition of the concept `Money`, the implementation req `- Use Python.` and the test req `- Use pytest.`. `app.plain` has `imports: [common]`, a definition of the concept `Cart`, the implementation req `- Use pip.` and a functionality. :ParseModule: on `app.plain` returns a tree with:
+- `definitions`: two entries, for the concepts `Money` and `Cart`
+- `implementation reqs`: `- Use Python.`, then `- Use pip.`
+- `test reqs`: `- Use pytest.`
+
+# implementation-req-only-from-an-import
+`app.plain` holds only the frontmatter key `imports: [common]` and one functionality, with `common.plain` of `imported-entries-come-first`. :ParseModule: on `app.plain` succeeds.
+
+# imports-of-imports-are-added-once
+With `common.plain` of `imported-entries-come-first`, the imported module `layer.plain` has `imports: [common]` and defines the concept `Price`, whose text uses the concept `Money`. `app.plain` holds only the key `imports` with the list `layer`, `common`, and one functionality. :ParseModule: on `app.plain` returns two `definitions` entries, and `implementation reqs` is the one entry `- Use Python.`.
+
+# single-name
+With `common.plain` of `imported-entries-come-first`, `app.plain` with `imports: common` gives the same tree as with `imports: [common]`, and the tree has the test req `- Use pytest.`.
+
+# imported-module-in-a-subfolder
+`common.plain` of `imported-entries-come-first` is saved as `shared/common.plain`. The tree of `app.plain` with `imports: [shared/common]` has the test req `- Use pytest.`.
+
+# imported-module-from-a-later-search-directory
+`app.plain`, with `imports: [common]`, is in the first of two search directories. `common.plain` of `imported-entries-come-first` is only in the second. The tree of `app.plain` has the test req `- Use pytest.`.
+
+***acceptance tests***

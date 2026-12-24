@@ -1,0 +1,50 @@
+---
+description: Reads one spec plain file into its spec tree.
+imports:
+  - plain_language
+  - python_stack
+---
+
+***functional specs***
+
+# parse-module
+:ParseModule: reads a :ModuleFile: and returns its :ModuleName:, its :SpecTree: and its list of base module names, which is empty for a module without `base`.
+- The file name must end with `.plain`; any other extension fails with the :ErrorKind: `PlainSyntaxError`.
+- The file is looked up in :SearchDirs:; a file that is in none of them fails with `ModuleDoesNotExistError`.
+- Each top-level `- ` item of the `implementation reqs` :Section: is one entry of the :SpecTree:, in file order. Its `markdown` is the item with its nested items.
+- Each :Functionality: is one entry of `functional specs`, in file order, with its :FuncId: as `id` and its body as `markdown`.
+
+# read-list-sections
+The items of the `definitions` and `test reqs` :Section: are read like the `implementation reqs` items.
+- A :Section: is optional. The :SpecTree: has no entry for a list :Section: that the module does not have.
+- These fail with `PlainSyntaxError`: a marker with a name that is not a :Section: name, a second marker with the same name, a `definitions` :Section: that is not the first :Section:, content before the first marker, and content in a list :Section: that is not a `- ` item.
+
+# read-functionality-body
+The body of a :Functionality: is all content from its heading to the next heading or :Section: marker: paragraphs, lists and code blocks.
+- The `markdown` of the entry keeps the blank lines between blocks and has no leading or trailing blank lines.
+- These fail with `PlainSyntaxError`: a heading that is not a :FuncId:, a :FuncId: used twice in the module, a :Functionality: without a body, content before the first heading of the :Section:, a heading of another level than `#`, and a heading outside the `functional specs` :Section:.
+
+# require-functionalities-and-implementation-reqs
+:ParseModule: accepts only a module that has a :Functionality: and an implementation req.
+- A module without a `functional specs` :Section: fails with `MissingFunctionalitiesError`.
+- A `functional specs` :Section: without a :Functionality: fails with `PlainSyntaxError`.
+- A module with a :Functionality: and no `implementation reqs` item fails with `PlainSyntaxError`.
+
+# reject-test-sections
+A :ModuleFile: with a line that is the marker `***conformance tests***` or `***acceptance tests***` fails with `PlainSyntaxError`.
+
+# ignore-comments
+A line that starts with `>` is a comment and is not part of the :SpecTree:.
+- A comment may be indented, and may stand between the items of a list or inside a :Functionality: body.
+
+# read-frontmatter
+A :ModuleFile: may start with YAML frontmatter between two `---` lines.
+- The keys `imports`, `base`, `exported_concepts` and `required_concepts` have a meaning. Any other key is ignored.
+- Frontmatter that is not valid YAML fails with `PlainSyntaxError`.
+- The outdated keys `requires` and `import` fail with `PlainSyntaxError`. The message names the key to use: `base` or `imports`.
+- One of the four keys without a value, or with an empty list entry, fails with `PlainSyntaxError`.
+
+# report-error-location
+The message of a `PlainSyntaxError` for a structure error in a :Section: holds the :ModuleName: and `line <n>`, where `<n>` is the line of the wrong content.
+- Lines are counted from 1 at the first line of the :ModuleFile:, frontmatter and comment lines included.
+- A :ModuleFile: with Windows line endings gives the same :SpecTree: and the same line numbers as with Unix line endings.

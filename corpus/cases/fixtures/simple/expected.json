@@ -1,0 +1,26 @@
+{
+  "format_version": 2,
+  "modules": [
+    {
+      "module": "simple",
+      "tree": {
+        "functional specs": [
+          {
+            "acceptance_tests": [],
+            "conformance_tests": [],
+            "id": "simple-functionality",
+            "linked_resources": [],
+            "markdown": "Simple functionality"
+          }
+        ],
+        "implementation reqs": [
+          {
+            "markdown": "- Simple implementation requirement"
+          }
+        ]
+      }
+    }
+  ],
+  "resources": {},
+  "test_plain_files": {}
+}
